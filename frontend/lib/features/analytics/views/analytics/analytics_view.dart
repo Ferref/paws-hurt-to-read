@@ -103,38 +103,36 @@ class _AnalyticsViewState extends State<AnalyticsView> {
     }
 
     return SingleChildScrollView(
-      child: Container(
-        color: Theme.of(context).canvasColor,
-        child: Column(
-          children: [
-            StatsWidget(
-              ownedBooks: ownedBookCount,
-              downloadedBooks: downloadedBookCount,
-              readBooks: readBookCount,
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Column(
+        children: [
+          StatsWidget(
+            ownedBooks: ownedBookCount,
+            downloadedBooks: downloadedBookCount,
+            readBooks: readBookCount,
+          ),
+          const SizedBox(height: _statsSpacing),
+          const SectionTitleWidget(text: 'How about genres?'),
+          const SizedBox(height: _titleSpacing),
+          if (categories.isEmpty)
+            _buildPlaceholder('Not enough category data yet')
+          else
+            RadarChartWidget(
+              categories: categories,
+              categoryValues: categoryValues,
             ),
-            const SizedBox(height: _statsSpacing),
-            const SectionTitleWidget(text: 'How about genres?'),
-            const SizedBox(height: _titleSpacing),
-            if (categories.isEmpty)
-              _buildPlaceholder('Not enough category data yet')
-            else
-              RadarChartWidget(
-                categories: categories,
-                categoryValues: categoryValues,
-              ),
-            const SizedBox(height: _sectionSpacing),
-            const SectionTitleWidget(text: 'Are your books well-spoken?'),
-            const SizedBox(height: _titleSpacing),
-            if (commonWords.isEmpty)
-              _buildPlaceholder('Reading word analysis is not available yet')
-            else
-              LineChartWidget(commonWords: commonWords),
-            const SizedBox(height: _sectionSpacing),
-            const SectionTitleWidget(text: 'You may also like'),
-            const SizedBox(height: _titleSpacing),
-            RecommendationsWidget(recommendations: recommendations),
-          ],
-        ),
+          const SizedBox(height: _sectionSpacing),
+          const SectionTitleWidget(text: 'Are your books well-spoken?'),
+          const SizedBox(height: _titleSpacing),
+          if (commonWords.isEmpty)
+            _buildPlaceholder('Reading word analysis is not available yet')
+          else
+            LineChartWidget(commonWords: commonWords),
+          const SizedBox(height: _sectionSpacing),
+          const SectionTitleWidget(text: 'You may also like'),
+          const SizedBox(height: _titleSpacing),
+          RecommendationsWidget(recommendations: recommendations),
+        ],
       ),
     );
   }

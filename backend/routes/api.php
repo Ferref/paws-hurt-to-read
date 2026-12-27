@@ -28,8 +28,9 @@ Route::middleware('jwt')->group(function () {
     Route::patch('/users/{user}/books/{book}/progress', [UserBookController::class, 'updateProgress']);
     Route::get('/users/{user}/reading-analysis', [ReadingAnalysisController::class, 'show']);
 
-    Route::get('/books/{id}', [BookController::class, 'show']);
+    Route::get('/books/search', [BookController::class, 'search']);
     Route::get('/books/range/{range}', [BookController::class, 'index']);
+    Route::get('/books/{id}', [BookController::class, 'show']);
 
     Route::get('/epubs/{id}', [EpubController::class, 'show']);
 });

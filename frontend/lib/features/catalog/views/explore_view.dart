@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:frontend/shared/common/book_grid.dart';
 import 'package:frontend/shared/common/search_bar_widget.dart';
@@ -21,7 +20,6 @@ class ExploreView extends StatefulWidget {
 class _ExploreViewState extends State<ExploreView>
     with AutomaticKeepAliveClientMixin {
   late final ScrollController _scroll;
-  String _searchQuery = '';
 
   @override
   void initState() {
@@ -53,27 +51,31 @@ class _ExploreViewState extends State<ExploreView>
     );
   }
 
-  Widget _buildBooks(List<Book> books) {
-    return Scaffold(
-      backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
-      body: Column(
-        children: [
-          SearchBarWidget(
-            onChanged: (searchQuery) {
-              setState(() => _searchQuery = searchQuery);
-            },
-          ),
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: widget.vm.refresh,
-              child: BookGrid(
-                controller: _scroll,
-                books: books,
-                onBookTap: _openDetails,
-              ),
-            ),
-          ),
-        ],
+  Widget _buildBody() {
+    final vm = widget.vm;
+
+    if (vm.searching || (vm.loading && vm.books.isEmpty)) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (vm.error != null) {
+      return Center(child: Text('Error: ${vm.error}'));
+    }
+
+    if (vm.books.isEmpty) {
+      return Center(
+        child: Text(
+          vm.searchQuery.isEmpty ? 'No books available' : 'No matching books',
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: vm.refresh,
+      child: BookGrid(
+        controller: _scroll,
+        books: vm.books,
+        onBookTap: _openDetails,
       ),
     );
   }
@@ -81,36 +83,20 @@ class _ExploreViewState extends State<ExploreView>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+
     return AnimatedBuilder(
       animation: widget.vm,
       builder: (context, _) {
-        if (widget.vm.loading && widget.vm.books.isEmpty) {
-          return const Center(child: CircularProgressIndicator());
-        }
-
-        if (widget.vm.error != null) {
-          return Center(child: Text('Error: ${widget.vm.error}'));
-        }
-
         if (!widget.vm.showBooks) {
-          return Center(
-            child: Text('Explore', style: GoogleFonts.poppins(fontSize: 20)),
-          );
+          return const SizedBox.shrink();
         }
 
-        final visibleBooks = widget.vm.books.where((book) {
-          return book.title.toLowerCase().contains(_searchQuery.toLowerCase());
-        }).toList();
-
-        if (visibleBooks.isEmpty) {
-          return Center(
-            child: Text(
-              _searchQuery.isEmpty ? 'No books available' : 'No matching books',
-            ),
-          );
-        }
-
-        return _buildBooks(visibleBooks);
+        return Column(
+          children: [
+            SearchBarWidget(onChanged: widget.vm.search),
+            Expanded(child: _buildBody()),
+          ],
+        );
       },
     );
   }

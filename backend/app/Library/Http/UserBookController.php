@@ -58,7 +58,7 @@ class UserBookController extends Controller
 
         $userBook = UserBook::create([
             'user_id' => (string) $user->getKey(),
-            'book_id' => (string) $book->getKey(),
+            'book_id' => $book->getKey(),
             'cfi' => null,
         ]);
 
@@ -100,7 +100,7 @@ class UserBookController extends Controller
 
         $userBook = UserBook::create([
             'user_id' => (string) $user->getKey(),
-            'book_id' => (string) $book->getKey(),
+            'book_id' => $book->getKey(),
             'cfi' => null,
             'downloaded' => true,
             'read_count' => 0,
@@ -166,7 +166,7 @@ class UserBookController extends Controller
     private function findUserBook(User $user, Book $book): ?UserBook
     {
         return UserBook::where('user_id', (string) $user->getKey())
-            ->where('book_id', (string) $book->getKey())
+            ->where('book_id', $book->getKey())
             ->first();
     }
 

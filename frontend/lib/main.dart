@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:frontend/shared/theme/app_theme.dart';
+import 'package:frontend/shared/theme/theme_preferences.dart';
 import 'package:frontend/shared/utils/user_book_handler.dart';
 import 'package:get_it/get_it.dart';
 import 'package:adaptive_theme/adaptive_theme.dart';
@@ -25,6 +27,7 @@ final GetIt getIt = GetIt.instance;
 void setup() {
   getIt.registerSingleton<FlutterSecureStorage>(FlutterSecureStorage());
   getIt.registerSingleton<UserBookHandler>(UserBookHandler());
+  getIt.registerSingleton<ThemePreferences>(ThemePreferences());
 
   getIt.registerSingleton<AuthService>(AuthService());
   getIt.registerSingleton<RegistrationService>(RegistrationService());
@@ -48,6 +51,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load();
   setup();
+  await getIt<ThemePreferences>().load();
   InAppWebViewPlatform.instance = AndroidInAppWebViewPlatform();
   final savedThemeMode = await AdaptiveTheme.getThemeMode();
   runApp(MyApp(savedThemeMode: savedThemeMode));
@@ -60,18 +64,12 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accentColor = getIt<ThemePreferences>().accentColor;
+
     return AdaptiveTheme(
-      light: ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.light,
-        colorSchemeSeed: Colors.white70,
-      ),
-      dark: ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.dark,
-        colorSchemeSeed: Colors.black,
-      ),
-      initial: savedThemeMode ?? AdaptiveThemeMode.dark,
+      light: AppTheme.build(accentColor, Brightness.light),
+      dark: AppTheme.build(accentColor, Brightness.dark),
+      initial: savedThemeMode ?? AdaptiveThemeMode.system,
       builder: (theme, darkTheme) => MaterialApp(
         debugShowCheckedModeBanner: false,
         title: 'PawsHurtToRead',

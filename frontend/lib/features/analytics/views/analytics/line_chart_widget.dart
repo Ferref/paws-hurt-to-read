@@ -73,7 +73,7 @@ class LineChartWidget extends StatelessWidget {
                   LineChartBarData(
                     spots: spots,
                     isCurved: true,
-                    color: Colors.amber,
+                    color: Theme.of(context).colorScheme.primary,
                     barWidth: _lineWidth,
                     dotData: const FlDotData(show: true),
                   ),
@@ -101,7 +101,7 @@ class LineChartWidget extends StatelessWidget {
       child: Text(
         wordsByFrequency[wordIndex].key,
         style: TextStyle(
-          color: Theme.of(context).appBarTheme.foregroundColor,
+          color: Theme.of(context).colorScheme.onSurface,
           fontSize: _wordLabelFontSize,
         ),
       ),

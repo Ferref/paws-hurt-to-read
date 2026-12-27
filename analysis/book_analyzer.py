@@ -1,173 +1,145 @@
 import html
-import json
 import logging
-import os
 import re
 import sys
 import zipfile
 from collections import Counter
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
-from logging.handlers import RotatingFileHandler
+
+from analysis_server import configure_logging, serve
+from settings import AnalysisSettings
+from stop_words import get_stop_words
+
+HTML_TAG_PATTERN = re.compile(r"<[^>]+>")
+LICENSE_START_PATTERN = re.compile(r"\*\*\* ?START OF (?:THE|THIS) PROJECT GUTENBERG EBOOK.*?\*\*\*", re.DOTALL)
+LICENSE_END_PATTERN = re.compile(r"\*\*\* ?END OF (?:THE|THIS) PROJECT GUTENBERG EBOOK")
+TEXT_ENCODING = "utf-8"
+
+logger = logging.getLogger(__name__)
 
 
 class BookAnalyzer:
-    CATEGORY_LIMIT = 6
-    COMMON_WORD_LIMIT = 10
-    RECOMMENDATION_LIMIT = 5
-
-    STOP_WORDS = {
-        "about", "after", "again", "against", "all", "also", "and", "because",
-        "been", "before", "being", "between", "both", "but", "could", "did",
-        "does", "each", "from", "have", "her", "him", "his", "how", "into",
-        "just", "more", "most", "other", "our", "over", "same", "should",
-        "that", "their", "theirs", "them", "then", "there", "these", "they",
-        "this", "those", "through", "under", "very", "was", "were", "what",
-        "when", "where", "which", "while", "with", "would", "your",
-    }
-
-    SUPPORTED_TEXT_FILES = (".html", ".htm", ".xhtml", ".txt")
-
-    def read_epub_words(self, epub_path):
-        if not epub_path:
-            return Counter()
-
-        epub_file = Path(epub_path)
-        if not epub_file.is_file():
-            return Counter()
-
-        words = Counter()
-        try:
-            with zipfile.ZipFile(epub_file) as epub:
-                for member in epub.namelist():
-                    if not member.lower().endswith(self.SUPPORTED_TEXT_FILES):
-                        continue
-                    try:
-                        content = epub.read(member).decode("utf-8", errors="ignore")
-                    except KeyError:
-                        continue
-                    text = re.sub(r"<[^>]+>", " ", html.unescape(content))
-                    for word in re.findall(r"[a-z]{4,}", text.lower()):
-                        if word not in self.STOP_WORDS:
-                            words[word] += 1
-        except (zipfile.BadZipFile, OSError):
-            logging.getLogger(__name__).exception(
-                "Unable to analyze EPUB %s",
-                epub_file,
-            )
-        return words
+    def __init__(self, settings, stop_words):
+        self.settings = settings
+        self.stop_words = stop_words
+        self.word_pattern = re.compile(rf"[a-z]{{{settings.min_word_length},}}")
 
     def analyze(self, payload):
         owned_books = payload.get("owned_books", [])
         catalog_books = payload.get("catalog_books", [])
-        category_counts = Counter()
-        word_counts = Counter()
 
-        owned_ids = set()
-        for book in owned_books:
-            owned_ids.add(str(book.get("id")))
-            for category in book.get("subjects", []) + book.get("bookshelves", []):
-                category_name = str(category).strip()
-                if category_name:
-                    category_counts[category_name] += 1
-            word_counts.update(self.read_epub_words(book.get("epub_path")))
-
-        category_entries = category_counts.most_common(self.CATEGORY_LIMIT)
-        favorite_categories = {
-            category.lower()
-            for category, _ in category_entries
-        }
-        recommendations = []
-        for book in catalog_books:
-            if str(book.get("id")) in owned_ids:
-                continue
-            categories = [
-                str(category).lower()
-                for category in book.get("subjects", []) + book.get("bookshelves", [])
-            ]
-            if favorite_categories.intersection(categories):
-                recommendations.append(book)
-            if len(recommendations) == self.RECOMMENDATION_LIMIT:
-                break
+        top_categories = self._count_categories(owned_books).most_common(
+            self.settings.category_limit
+        )
+        favorite_categories = {name.lower() for name, count in top_categories}
+        owned_book_ids = {str(book.get("id")) for book in owned_books}
 
         return {
             "owned_books": len(owned_books),
-            "downloaded_books": sum(
-                1 for book in owned_books if book.get("downloaded")
-            ),
-            "read_books": sum(
-                1 for book in owned_books if book.get("read_count", 0) > 0
-            ),
+            "downloaded_books": sum(1 for book in owned_books if book.get("downloaded")),
+            "read_books": sum(1 for book in owned_books if book.get("read_count", 0) > 0),
             "categories": [
-                {"name": name, "value": value}
-                for name, value in category_entries
+                {"name": name, "value": count} for name, count in top_categories
             ],
-            "common_words": dict(word_counts.most_common(self.COMMON_WORD_LIMIT)),
-            "recommendations": recommendations,
+            "common_words": dict(
+                self._count_words(owned_books).most_common(self.settings.common_word_limit)
+            ),
+            "recommendations": self._recommend(
+                catalog_books,
+                owned_book_ids,
+                favorite_categories,
+            ),
         }
 
+    def _count_categories(self, owned_books):
+        category_counts = Counter()
 
-class AnalysisHandler(BaseHTTPRequestHandler):
-    def __init__(self, *args, analyzer, **kwargs):
-        self.analyzer = analyzer
-        super().__init__(*args, **kwargs)
+        for book in owned_books:
+            for category in self._categories_of(book):
+                category_name = str(category).strip()
+                if category_name:
+                    category_counts[category_name] += 1
 
-    def do_POST(self):
-        if urlparse(self.path).path != "/analyze":
-            self.send_error(404)
-            return
+        return category_counts
 
-        content_length = int(self.headers.get("Content-Length", "0"))
+    def _count_words(self, owned_books):
+        word_counts = Counter()
+
+        for book in owned_books:
+            word_counts.update(self._read_epub_words(book.get("epub_path")))
+
+        return word_counts
+
+    def _recommend(self, catalog_books, owned_book_ids, favorite_categories):
+        recommendations = []
+
+        for book in catalog_books:
+            if len(recommendations) == self.settings.recommendation_limit:
+                break
+
+            if str(book.get("id")) in owned_book_ids:
+                continue
+
+            book_categories = {str(category).lower() for category in self._categories_of(book)}
+            if favorite_categories.intersection(book_categories):
+                recommendations.append(book)
+
+        return recommendations
+
+    def _categories_of(self, book):
+        return book.get("subjects", []) + book.get("bookshelves", [])
+
+    def _read_epub_words(self, epub_path):
+        if not epub_path or not Path(epub_path).is_file():
+            return Counter()
+
         try:
-            payload = json.loads(self.rfile.read(content_length))
-            response = self.analyzer.analyze(payload)
-            status = 200
-        except (json.JSONDecodeError, zipfile.BadZipFile, OSError):
-            response = {"error": "Invalid analysis request"}
-            status = 400
-            logging.getLogger(__name__).exception("Invalid reading analysis request")
+            with zipfile.ZipFile(epub_path) as epub:
+                book_text = self._strip_license(self._read_epub_text(epub))
+        except (zipfile.BadZipFile, OSError):
+            logger.exception("Unable to analyze EPUB %s", epub_path)
+            return Counter()
 
-        body = json.dumps(response).encode("utf-8")
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
+        return Counter(self._extract_words(book_text))
 
-    def log_message(self, format_string, *arguments):
-        return
+    def _read_epub_text(self, epub):
+        member_texts = []
 
+        for member_name in epub.namelist():
+            if member_name.lower().endswith(self.settings.text_file_extensions):
+                content = epub.read(member_name).decode(TEXT_ENCODING, errors="ignore")
+                member_texts.append(HTML_TAG_PATTERN.sub(" ", html.unescape(content)))
 
-def configure_logging():
-    log_directory = Path(os.getenv("ANALYSIS_LOG_DIRECTORY", "."))
-    log_directory.mkdir(parents=True, exist_ok=True)
-    log_file = log_directory / os.getenv(
-        "ANALYSIS_LOG_FILE",
-        "reading-analysis.log",
-    )
-    handler = RotatingFileHandler(log_file, maxBytes=10 * 1024 * 1024, backupCount=3)
-    logging.basicConfig(
-        level=os.getenv("ANALYSIS_LOG_LEVEL", "INFO").upper(),
-        format="%(asctime)s %(levelname)s %(name)s %(message)s",
-        handlers=[handler],
-    )
+        return " ".join(member_texts)
+
+    def _strip_license(self, book_text):
+        start_match = LICENSE_START_PATTERN.search(book_text)
+        end_match = LICENSE_END_PATTERN.search(book_text)
+
+        book_start = start_match.end() if start_match else 0
+        book_end = end_match.start() if end_match else len(book_text)
+
+        return book_text[book_start:book_end]
+
+    def _extract_words(self, book_text):
+        return [
+            word
+            for word in self.word_pattern.findall(book_text.lower())
+            if word not in self.stop_words
+        ]
 
 
 def main():
-    configure_logging()
-    host = os.getenv("ANALYSIS_SERVICE_HOST", "127.0.0.1")
-    port = int(os.getenv("ANALYSIS_SERVICE_PORT", sys.argv[1] if len(sys.argv) > 1 else "5055"))
-    analyzer = BookAnalyzer()
-    server = ThreadingHTTPServer(
-        (host, port),
-        lambda *args, **kwargs: AnalysisHandler(
-            *args,
-            analyzer=analyzer,
-            **kwargs,
-        ),
+    port_from_command_line = int(sys.argv[1]) if len(sys.argv) > 1 else None
+    settings = AnalysisSettings.from_environment(port_from_command_line)
+
+    configure_logging(settings)
+
+    analyzer = BookAnalyzer(
+        settings,
+        frozenset(get_stop_words(settings.stop_words_language)),
     )
-    server.serve_forever()
+    serve(settings, analyzer)
 
 
 if __name__ == "__main__":

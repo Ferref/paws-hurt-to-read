@@ -84,7 +84,6 @@ class LoginViewState extends State<LoginView> {
         AuthSubmitButton(label: 'Login', onPressed: _login),
         AuthLink(
           text: 'Forgot Password?',
-          color: Theme.of(context).primaryColorLight,
           onTap: () => _passwordResetDialog.show(
             context: context,
             authService: _authService,

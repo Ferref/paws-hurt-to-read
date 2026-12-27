@@ -13,7 +13,6 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
-use MongoDB\BSON\ObjectId;
 
 class RegistrationController extends Controller
 {
@@ -54,7 +53,7 @@ class RegistrationController extends Controller
         ]);
 
         $user = new User;
-        $user->_id = (string) new ObjectId;
+        $user->_id = User::newKey();
         $user->name = $validated['name'];
         $user->email = $validated['email'];
         $user->password = bcrypt($validated['password']);

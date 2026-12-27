@@ -11,6 +11,8 @@ class User extends Authenticatable
 {
     use HasFactory, Notifiable;
 
+    private const KEY_BYTE_LENGTH = 12;
+
     protected $connection = 'mongodb';
 
     protected $fillable = [
@@ -37,6 +39,11 @@ class User extends Authenticatable
     public $incrementing = false;
 
     protected $keyType = 'string';
+
+    public static function newKey(): string
+    {
+        return bin2hex(random_bytes(self::KEY_BYTE_LENGTH));
+    }
 
     public function userBooks()
     {

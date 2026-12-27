@@ -14,9 +14,12 @@ class BookService {
   final String host = ApiRoutes.basePath;
   final AuthService _authService = getIt<AuthService>();
 
-  Future<http.Response> _get(String endpoint) {
+  Future<http.Response> _get(
+    String endpoint, {
+    Map<String, String>? queryParameters,
+  }) {
     return http.get(
-      Uri.parse('$host/$endpoint'),
+      Uri.parse('$host/$endpoint').replace(queryParameters: queryParameters),
       headers: {
         'Content-Type': 'application/json',
         'Authorization': 'Bearer ${_authService.user.accessToken}',
@@ -29,18 +32,16 @@ class BookService {
       ApiRoutes.bookCovers.replaceAll('{range}', '$start-$end'),
     );
 
-    if (response.statusCode != HttpStatusCode.ok) {
-      throw Exception('Failed to load data: ${response.statusCode}');
-    }
+    return _parseBooks(response);
+  }
 
-    final body = jsonDecode(response.body);
-    if (body is! List) {
-      throw Exception('Unexpected response format');
-    }
+  Future<List<Book>> searchBooks(String query) async {
+    final response = await _get(
+      ApiRoutes.bookSearch,
+      queryParameters: {'query': query},
+    );
 
-    return body
-        .map((bookJson) => Book.fromJson(bookJson as Map<String, dynamic>))
-        .toList();
+    return _parseBooks(response);
   }
 
   Future<BookDetails> fetchBookDetails(int bookId) async {
@@ -55,5 +56,20 @@ class BookService {
     return BookDetails.fromJson(
       jsonDecode(response.body) as Map<String, dynamic>,
     );
+  }
+
+  List<Book> _parseBooks(http.Response response) {
+    if (response.statusCode != HttpStatusCode.ok) {
+      throw Exception('Failed to load data: ${response.statusCode}');
+    }
+
+    final body = jsonDecode(response.body);
+    if (body is! List) {
+      throw Exception('Unexpected response format');
+    }
+
+    return body
+        .map((bookJson) => Book.fromJson(bookJson as Map<String, dynamic>))
+        .toList();
   }
 }

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:frontend/main.dart';
 import 'package:frontend/features/authentication/services/auth_service.dart';
 import 'package:frontend/shared/common/messages.dart';
@@ -45,29 +44,11 @@ class ImportWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Align(
-        alignment: Alignment.bottomCenter,
-        child: ElevatedButton(
-          onPressed: () => _importBook(context),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Theme.of(context).appBarTheme.foregroundColor,
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-          ),
-          child: Text(
-            'Import Books',
-            style: GoogleFonts.poppins(
-              textStyle: TextStyle(
-                color: Theme.of(context).appBarTheme.foregroundColor,
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      child: FilledButton.icon(
+        onPressed: () => _importBook(context),
+        icon: const Icon(Icons.upload_file),
+        label: const Text('Import EPUB'),
       ),
     );
   }

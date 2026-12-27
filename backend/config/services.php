@@ -19,6 +19,11 @@ return [
         'key' => env('BOOK_PROVIDER_KEY'),
         'books_endpoint' => env('BOOK_PROVIDER_BOOKS_ENDPOINT'),
     ],
+    'catalog' => [
+        'retry_after_minutes' => (int) env('CATALOG_RETRY_AFTER_MINUTES', 60),
+        'search_min_stored_results' => (int) env('CATALOG_SEARCH_MIN_STORED_RESULTS', 10),
+        'search_result_limit' => (int) env('CATALOG_SEARCH_RESULT_LIMIT', 50),
+    ],
     'analysis' => [
         'url' => env('ANALYSIS_SERVICE_URL', 'http://127.0.0.1:5055/analyze'),
         'timeout' => (int) env('ANALYSIS_SERVICE_TIMEOUT', 30),

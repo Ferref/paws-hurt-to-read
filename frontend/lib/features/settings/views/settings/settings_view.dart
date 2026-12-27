@@ -1,31 +1,30 @@
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import 'package:frontend/features/settings/views/settings/theme/theme_view.dart';
 
+const EdgeInsets _pagePadding = EdgeInsets.all(16);
+
 class SettingsView extends StatelessWidget {
   const SettingsView({super.key});
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: double.infinity,
-      color: Theme.of(context).canvasColor,
-      child: ListTile(
-        leading: const Icon(FontAwesomeIcons.paintbrush),
-        title: Text(
-          "Theme",
-          style: TextStyle(
-            fontFamily: 'Poppins',
-            fontWeight: FontWeight.bold,
-            fontSize: 26,
-            color: Theme.of(context).navigationBarTheme.backgroundColor,
+    return ListView(
+      padding: _pagePadding,
+      children: [
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.palette_outlined),
+            title: const Text('Appearance'),
+            subtitle: const Text('Theme mode and accent color'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const ThemeView()),
+            ),
           ),
         ),
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => ThemeView()),
-        ),
-      ),
+      ],
     );
   }
 }

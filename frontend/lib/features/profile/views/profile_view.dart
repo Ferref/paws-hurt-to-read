@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:frontend/features/authentication/services/auth_service.dart';
 import 'package:frontend/features/profile/views/profile_dialogs.dart';
 import 'package:frontend/main.dart';
+
+const double _avatarRadius = 56;
+const double _avatarIconSize = 44;
+const double _contentSpacing = 12;
+const EdgeInsets _pagePadding = EdgeInsets.all(24);
 
 class ProfileView extends StatelessWidget {
   ProfileView({super.key});
@@ -22,79 +26,51 @@ class ProfileView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      color: Theme.of(context).canvasColor,
-      child: Column(
-        children: [
-          Expanded(
-            child: Container(
-              color: Colors.deepPurpleAccent,
-              child: Center(
-                child: FaIcon(
-                  FontAwesomeIcons.shieldCat,
-                  color: Theme.of(context).canvasColor,
-                  size: 100,
-                  shadows: [
-                    Shadow(
-                      color: Theme.of(context).highlightColor,
-                      blurRadius: 15,
-                    ),
-                  ],
-                ),
-              ),
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final user = _authService.user;
+
+    return ListView(
+      padding: _pagePadding,
+      children: [
+        Center(
+          child: CircleAvatar(
+            radius: _avatarRadius,
+            backgroundColor: colorScheme.primaryContainer,
+            child: FaIcon(
+              FontAwesomeIcons.shieldCat,
+              size: _avatarIconSize,
+              color: colorScheme.onPrimaryContainer,
             ),
           ),
-          Expanded(
-            child: Container(
-              color: Theme.of(context).canvasColor,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    _authService.user.name,
-                    style: GoogleFonts.poppins(
-                      fontSize: 26,
-                      color: Theme.of(context).appBarTheme.foregroundColor,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _authService.user.email,
-                    style: GoogleFonts.poppins(
-                      fontSize: 18,
-                      color: Theme.of(context).appBarTheme.foregroundColor,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+        ),
+        const SizedBox(height: 20),
+        Text(
+          user.name,
+          textAlign: TextAlign.center,
+          style: textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          user.email,
+          textAlign: TextAlign.center,
+          style: textTheme.bodyLarge?.copyWith(
+            color: colorScheme.onSurfaceVariant,
           ),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                ElevatedButton(
-                  onPressed: () =>
-                      _showDialog(context, ProfileDialogType.email),
-                  child: Text(
-                    'Change Email',
-                    style: GoogleFonts.poppins(fontSize: 20),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: () =>
-                      _showDialog(context, ProfileDialogType.password),
-                  child: Text(
-                    'Change Password',
-                    style: GoogleFonts.poppins(fontSize: 20),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 32),
+        FilledButton.tonalIcon(
+          onPressed: () => _showDialog(context, ProfileDialogType.email),
+          icon: const Icon(Icons.email_outlined),
+          label: const Text('Change Email'),
+        ),
+        const SizedBox(height: _contentSpacing),
+        FilledButton.tonalIcon(
+          onPressed: () => _showDialog(context, ProfileDialogType.password),
+          icon: const Icon(Icons.lock_outline),
+          label: const Text('Change Password'),
+        ),
+      ],
     );
   }
 }

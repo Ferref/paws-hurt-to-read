@@ -135,14 +135,7 @@ class _MainHomeViewState extends State<MainHomeView> {
       return null;
     }
 
-    return AppBar(
-      backgroundColor: Theme.of(context).canvasColor,
-      iconTheme: Theme.of(context).iconTheme,
-      title: Text(
-        _title,
-        style: TextStyle(color: Theme.of(context).appBarTheme.foregroundColor),
-      ),
-    );
+    return AppBar(title: Text(_title));
   }
 
   Widget? get _drawer {
@@ -158,19 +151,21 @@ class _MainHomeViewState extends State<MainHomeView> {
       return null;
     }
 
-    return BottomNavigationBar(
-      backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
-      showSelectedLabels: true,
-      showUnselectedLabels: true,
-      type: BottomNavigationBarType.fixed,
-      selectedItemColor: Theme.of(context).appBarTheme.foregroundColor,
-      unselectedItemColor: Theme.of(context).appBarTheme.shadowColor,
-      items: const <BottomNavigationBarItem>[
-        BottomNavigationBarItem(icon: Icon(Icons.book), label: 'My Books'),
-        BottomNavigationBarItem(icon: Icon(Icons.search), label: 'Explore'),
+    return NavigationBar(
+      selectedIndex: _selectedIndex,
+      onDestinationSelected: _onItemTapped,
+      destinations: const [
+        NavigationDestination(
+          icon: Icon(Icons.menu_book_outlined),
+          selectedIcon: Icon(Icons.menu_book),
+          label: 'My Books',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.explore_outlined),
+          selectedIcon: Icon(Icons.explore),
+          label: 'Explore',
+        ),
       ],
-      currentIndex: _selectedIndex,
-      onTap: _onItemTapped,
     );
   }
 
@@ -183,7 +178,6 @@ class _MainHomeViewState extends State<MainHomeView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
       appBar: _appBar,
       drawer: _drawer,
       body: _body,

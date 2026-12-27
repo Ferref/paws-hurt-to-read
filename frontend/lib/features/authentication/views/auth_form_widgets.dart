@@ -4,16 +4,15 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:frontend/features/home/views/main_home_view.dart';
 import 'package:frontend/shared/common/messages.dart';
 
-const double _screenPadding = 30;
-const double _logoSize = 48;
-const double _titleFontSize = 26;
-const double _subtitleFontSize = 18;
-const double _buttonHeight = 50;
-const double _buttonRadius = 10;
-const double _buttonFontSize = 16;
-const double _linkFontSize = 14;
+const double _maxFormWidth = 420;
+const double _logoDiameter = 88;
+const double _logoSize = 40;
 const double _fieldSpacing = 16;
-const double _sectionSpacing = 26;
+const double _sectionSpacing = 28;
+const EdgeInsets _screenPadding = EdgeInsets.symmetric(
+  horizontal: 28,
+  vertical: 32,
+);
 
 class AuthScaffold extends StatelessWidget {
   const AuthScaffold({
@@ -27,39 +26,58 @@ class AuthScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final foreground = Theme.of(context).appBarTheme.foregroundColor;
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      backgroundColor: Theme.of(context).primaryColorDark,
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(_screenPadding),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              FaIcon(FontAwesomeIcons.paw, color: foreground, size: _logoSize),
-              const SizedBox(height: 20),
-              Text(
-                'PawsHurtToRead',
-                style: TextStyle(
-                  fontFamily: 'Poppins',
-                  fontWeight: FontWeight.bold,
-                  fontSize: _titleFontSize,
-                  color: foreground,
-                ),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: _screenPadding,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _maxFormWidth),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: _logoDiameter,
+                      height: _logoDiameter,
+                      decoration: BoxDecoration(
+                        color: colorScheme.primaryContainer,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: FaIcon(
+                          FontAwesomeIcons.paw,
+                          size: _logoSize,
+                          color: colorScheme.onPrimaryContainer,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: _fieldSpacing),
+                  Text(
+                    'PawsHurtToRead',
+                    textAlign: TextAlign.center,
+                    style: textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    textAlign: TextAlign.center,
+                    style: textTheme.bodyLarge?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: _sectionSpacing),
+                  ...children,
+                ],
               ),
-              const SizedBox(height: 6),
-              Text(
-                subtitle,
-                style: TextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: _subtitleFontSize,
-                  color: Theme.of(context).primaryColorLight,
-                ),
-              ),
-              const SizedBox(height: _sectionSpacing),
-              ...children,
-            ],
+            ),
           ),
         ),
       ),
@@ -86,14 +104,9 @@ class AuthTextField extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: _fieldSpacing),
       child: TextField(
-        style: TextStyle(color: Theme.of(context).appBarTheme.foregroundColor),
         controller: controller,
         obscureText: obscureText,
-        decoration: InputDecoration(
-          labelText: label,
-          border: const OutlineInputBorder(),
-          errorText: errorText,
-        ),
+        decoration: InputDecoration(labelText: label, errorText: errorText),
       ),
     );
   }
@@ -112,61 +125,21 @@ class AuthSubmitButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 10, bottom: _sectionSpacing),
-      child: SizedBox(
-        width: double.infinity,
-        height: _buttonHeight,
-        child: ElevatedButton(
-          onPressed: onPressed,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.purple,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(_buttonRadius),
-            ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              color: Theme.of(context).canvasColor,
-              fontSize: _buttonFontSize,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-      ),
+      padding: const EdgeInsets.only(top: 8, bottom: _fieldSpacing),
+      child: FilledButton(onPressed: onPressed, child: Text(label)),
     );
   }
 }
 
 class AuthLink extends StatelessWidget {
-  const AuthLink({
-    super.key,
-    required this.text,
-    required this.onTap,
-    this.color,
-  });
+  const AuthLink({super.key, required this.text, required this.onTap});
 
   final String text;
   final VoidCallback onTap;
-  final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: InkWell(
-        onTap: onTap,
-        child: Text(
-          text,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: 'Poppins',
-            fontSize: _linkFontSize,
-            color: color ?? Theme.of(context).appBarTheme.foregroundColor,
-          ),
-        ),
-      ),
-    );
+    return TextButton(onPressed: onTap, child: Text(text));
   }
 }
 

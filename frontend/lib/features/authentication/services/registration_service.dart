@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:developer' as developer;
 
 import 'package:frontend/main.dart';
 import 'package:http/http.dart' as http;
@@ -34,8 +33,6 @@ class RegistrationService {
         'password_confirmation': passwordConfirmation,
       }),
     );
-
-    developer.log(response.body.toString());
 
     if (response.statusCode == HttpStatusCode.unprocessableEntity) {
       throw Exception(response.body);

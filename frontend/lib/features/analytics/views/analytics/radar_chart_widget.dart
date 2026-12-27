@@ -2,6 +2,13 @@ import 'package:flutter/material.dart';
 
 import 'package:fl_chart/fl_chart.dart';
 
+const double _chartHeight = 320;
+const double _chartPadding = 32;
+const int _tickCount = 5;
+const double _titleFontSize = 14;
+const double _pointRadius = 4;
+const int _fillAlpha = 90;
+
 class RadarChartWidget extends StatelessWidget {
   const RadarChartWidget({
     super.key,
@@ -14,35 +21,34 @@ class RadarChartWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final gridBorder = BorderSide(color: colorScheme.outlineVariant);
+
     return SizedBox(
-      height: 300,
+      height: _chartHeight,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Card(
-          color: Colors.deepPurpleAccent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
           child: Padding(
-            padding: const EdgeInsets.all(30),
+            padding: const EdgeInsets.all(_chartPadding),
             child: RadarChart(
               RadarChartData(
-                tickBorderData: const BorderSide(color: Colors.white24),
+                tickBorderData: gridBorder,
                 ticksTextStyle: const TextStyle(color: Colors.transparent),
-                tickCount: 5,
-                radarBorderData: const BorderSide(color: Colors.white24),
-                gridBorderData: const BorderSide(color: Colors.white24),
+                tickCount: _tickCount,
+                radarBorderData: gridBorder,
+                gridBorderData: gridBorder,
                 titleTextStyle: TextStyle(
-                  color: Theme.of(context).canvasColor,
-                  fontSize: 20,
+                  color: colorScheme.onSurface,
+                  fontSize: _titleFontSize,
                 ),
-                getTitle: (index, _) =>
+                getTitle: (index, angle) =>
                     RadarChartTitle(text: categories[index]),
                 dataSets: [
                   RadarDataSet(
-                    fillColor: Colors.amber.withAlpha(150),
-                    borderColor: Colors.white,
-                    entryRadius: 4,
+                    fillColor: colorScheme.primary.withAlpha(_fillAlpha),
+                    borderColor: colorScheme.primary,
+                    entryRadius: _pointRadius,
                     dataEntries: categoryValues
                         .map(
                           (categoryValue) => RadarEntry(value: categoryValue),

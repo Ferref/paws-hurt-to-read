@@ -17,7 +17,7 @@ Use this skill for new things and refactors.
 - Prefer clear code over clever one-liners.
 - Always use braces for `if`, `else`, `for`, and `while`; never write one-line control statements without braces.
 - Never use single-letter or abbreviated names (`e`, `t`, `a`, `b`, `v`, `_`); name every variable, parameter, and loop item explicitly.
-- Extract magic numbers and strings into named constants.
+- Extract magic numbers and hardcoded values (limits, timeouts, word lists, paths, urls) into named constants, settings, or a library.
 - Group related variable declarations together and separate logical steps with blank lines.
 - Use nullable types only when a value can genuinely be absent.
 - Replace repeated `if` chains that assemble a value with a small builder class.

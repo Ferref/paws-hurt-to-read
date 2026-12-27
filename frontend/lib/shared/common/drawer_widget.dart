@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
-const double _headerPadding = 40;
-const double _logoSize = 50;
-const double _logoShadowBlur = 15;
+import 'package:frontend/features/authentication/services/auth_service.dart';
+import 'package:frontend/main.dart';
+
+const double _logoSize = 28;
+const double _avatarRadius = 28;
+const double _headerSpacing = 12;
+const EdgeInsets _headerPadding = EdgeInsets.fromLTRB(20, 56, 20, 20);
 
 class DrawerWidget extends StatelessWidget {
   final ValueChanged<String> onItemTap;
@@ -13,44 +17,74 @@ class DrawerWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Drawer(
-      backgroundColor: Theme.of(context).canvasColor,
       child: ListView(
         padding: EdgeInsets.zero,
-        children: <Widget>[
-          DrawerHeader(
-            padding: const EdgeInsets.all(_headerPadding),
-            decoration: const BoxDecoration(color: Colors.deepPurpleAccent),
-            child: FaIcon(
-              FontAwesomeIcons.paw,
-              size: _logoSize,
-              shadows: <Shadow>[
-                Shadow(
-                  color: Theme.of(context).cardColor,
-                  blurRadius: _logoShadowBlur,
-                ),
-              ],
-            ),
-          ),
+        children: [
+          const _DrawerHeader(),
           _DrawerItem(
-            icon: Icons.account_circle,
+            icon: Icons.account_circle_outlined,
             label: 'Profile',
             onItemTap: onItemTap,
           ),
           _DrawerItem(
-            icon: Icons.analytics,
+            icon: Icons.analytics_outlined,
             label: 'Analytics',
             onItemTap: onItemTap,
           ),
           _DrawerItem(
-            icon: Icons.settings,
+            icon: Icons.settings_outlined,
             label: 'Settings',
             onItemTap: onItemTap,
           ),
+          const Divider(),
           _DrawerItem(
             icon: Icons.logout,
             label: 'Logout',
             onItemTap: onItemTap,
             closesDrawer: false,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DrawerHeader extends StatelessWidget {
+  const _DrawerHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final user = getIt<AuthService>().user;
+
+    return Container(
+      padding: _headerPadding,
+      color: colorScheme.primaryContainer,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            radius: _avatarRadius,
+            backgroundColor: colorScheme.primary,
+            child: FaIcon(
+              FontAwesomeIcons.paw,
+              size: _logoSize,
+              color: colorScheme.onPrimary,
+            ),
+          ),
+          const SizedBox(height: _headerSpacing),
+          Text(
+            user.name,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              color: colorScheme.onPrimaryContainer,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          Text(
+            user.email,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: colorScheme.onPrimaryContainer,
+            ),
           ),
         ],
       ),
@@ -73,11 +107,9 @@ class _DrawerItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final appBarTheme = Theme.of(context).appBarTheme;
-
     return ListTile(
-      leading: Icon(icon, color: appBarTheme.backgroundColor),
-      title: Text(label, style: TextStyle(color: appBarTheme.backgroundColor)),
+      leading: Icon(icon),
+      title: Text(label),
       onTap: () {
         onItemTap(label);
         if (closesDrawer) {

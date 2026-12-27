@@ -29,7 +29,7 @@ class UserBookHandler {
         builder: (_) => Scaffold(
           appBar: AppBar(
             iconTheme: IconThemeData(
-              color: Theme.of(context).appBarTheme.foregroundColor,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           body: EpubViewer(

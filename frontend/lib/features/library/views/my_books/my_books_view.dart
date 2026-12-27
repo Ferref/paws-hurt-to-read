@@ -93,11 +93,7 @@ class _MyBooksViewState extends State<MyBooksView>
 
     return RefreshIndicator(
       onRefresh: vm.loadBooks,
-      child: BookGrid(
-        books: visibleBooks,
-        onBookTap: _manageBook,
-        cardColor: Theme.of(context).navigationBarTheme.backgroundColor,
-      ),
+      child: BookGrid(books: visibleBooks, onBookTap: _manageBook),
     );
   }
 
@@ -106,7 +102,6 @@ class _MyBooksViewState extends State<MyBooksView>
     super.build(context);
 
     return Scaffold(
-      backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
       body: SafeArea(
         child: Column(
           children: [
