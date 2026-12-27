@@ -2,13 +2,14 @@
 
 namespace App\Catalog\Models;
 
-use MongoDB\Laravel\Eloquent\Model;
 use App\Identity\Models\User;
 use App\Library\Models\UserBook;
+use MongoDB\Laravel\Eloquent\Model;
 
 class Book extends Model
 {
     protected $connection = 'mongodb';
+
     protected $collection = 'books';
 
     protected $fillable = [
@@ -24,12 +25,12 @@ class Book extends Model
         'summary',
         'reading_ease_score',
         'cover_image',
-        'removed_from_catalog'
+        'removed_from_catalog',
     ];
 
     public function userBooks()
     {
-        return $this->hasMany(UserBook::class, 'book_id', '_id');;
+        return $this->hasMany(UserBook::class, 'book_id', '_id');
     }
 
     public function users()

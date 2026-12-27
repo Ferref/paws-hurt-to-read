@@ -18,6 +18,7 @@ class ExploreView extends StatefulWidget {
 class _ExploreViewState extends State<ExploreView>
     with AutomaticKeepAliveClientMixin {
   late final ScrollController _scroll;
+  String _searchQuery = '';
 
   @override
   void initState() {
@@ -25,8 +26,7 @@ class _ExploreViewState extends State<ExploreView>
     widget.vm.ensureLoaded();
     _scroll = ScrollController()
       ..addListener(() {
-        if (_scroll.position.pixels >=
-            _scroll.position.maxScrollExtent - 300) {
+        if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 300) {
           widget.vm.loadNext();
         }
       });
@@ -43,7 +43,11 @@ class _ExploreViewState extends State<ExploreView>
       backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
       body: Column(
         children: [
-          const SearchBarWidget(),
+          SearchBarWidget(
+            onChanged: (searchQuery) {
+              setState(() => _searchQuery = searchQuery);
+            },
+          ),
           Expanded(
             child: RefreshIndicator(
               onRefresh: widget.vm.refresh,
@@ -60,7 +64,7 @@ class _ExploreViewState extends State<ExploreView>
                 itemBuilder: (context, index) {
                   final book = books[index];
                   final cover = book.coverImage;
-                    
+
                   return InkWell(
                     onTap: () {
                       Navigator.push(
@@ -79,7 +83,9 @@ class _ExploreViewState extends State<ExploreView>
                           Expanded(
                             child: cover?.isNotEmpty == true
                                 ? Image.network(cover!, fit: BoxFit.cover)
-                                : const Center(child: Icon(Icons.book, size: 48)),
+                                : const Center(
+                                    child: Icon(Icons.book, size: 48),
+                                  ),
                           ),
                           Padding(
                             padding: const EdgeInsets.all(8.0),
@@ -130,20 +136,24 @@ class _ExploreViewState extends State<ExploreView>
 
         if (!widget.vm.showBooks) {
           return Center(
+            child: Text('Explore', style: GoogleFonts.poppins(fontSize: 20)),
+          );
+        }
+
+        final visibleBooks = widget.vm.books.where((book) {
+          return book.title.toLowerCase().contains(_searchQuery.toLowerCase());
+        }).toList();
+
+        if (visibleBooks.isEmpty) {
+          return Center(
             child: Text(
-              'Explore',
-              style: GoogleFonts.poppins(fontSize: 20),
+              _searchQuery.isEmpty ? 'No books available' : 'No matching books',
             ),
           );
         }
 
-        if (widget.vm.books.isEmpty) {
-          return const Center(child: Text('No books available'));
-        }
-
-        return _buildGrid(widget.vm.books);
+        return _buildGrid(visibleBooks);
       },
     );
   }
 }
-

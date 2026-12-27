@@ -18,15 +18,13 @@ class AuthViewModel extends ChangeNotifier {
     _loading = true;
     notifyListeners();
 
-    _user = await _authService.store(
-      name: name,
-      password: password,
-    );
-
-    _loading = false;
-    notifyListeners();
-
-    return _user;
+    try {
+      _user = await _authService.store(name: name, password: password);
+      return _user;
+    } finally {
+      _loading = false;
+      notifyListeners();
+    }
   }
 
   Future<void> destroy() async {

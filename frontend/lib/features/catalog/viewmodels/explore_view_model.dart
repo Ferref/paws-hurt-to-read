@@ -30,7 +30,7 @@ class ExploreViewModel extends ChangeNotifier {
   }
 
   Future<void> loadNext() async {
-    if (_loading || !_hasMore) { 
+    if (_loading || !_hasMore) {
       return;
     }
 
@@ -41,8 +41,7 @@ class ExploreViewModel extends ChangeNotifier {
     try {
       final start = _page * _limit;
       final end = start + _limit;
-      final fetched =
-          await _bookService.fetchRange(start: start, end: end);
+      final fetched = await _bookService.fetchRange(start: start, end: end);
 
       if (fetched.length < _limit) {
         _hasMore = false;
@@ -74,6 +73,4 @@ class ExploreViewModel extends ChangeNotifier {
 
     await loadNext();
   }
-
-
 }

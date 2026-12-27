@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'package:frontend/features/catalog/models/book_details.dart' show BookDetails;
+import 'package:frontend/features/catalog/models/book_details.dart'
+    show BookDetails;
 
 import 'package:frontend/shared/utils/formatter.dart';
 import 'package:google_fonts/google_fonts.dart';

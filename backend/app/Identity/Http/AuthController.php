@@ -2,15 +2,14 @@
 
 namespace App\Identity\Http;
 
-use Illuminate\Validation\ValidationException;
-
-use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Hash;
-
 use App\Http\Controllers\Controller;
 use App\Identity\Application\TokenService;
-use App\Identity\Models\User;
 use App\Identity\Models\RefreshToken;
+use App\Identity\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
@@ -24,7 +23,7 @@ class AuthController extends Controller
 
             $user = User::where('name', $validated['name'])->first();
 
-            if (!$user || !Hash::check($validated['password'], $user->password)) {
+            if (! $user || ! Hash::check($validated['password'], $user->password)) {
                 throw ValidationException::withMessages([
                     'message' => ['The provided credentials are incorrect.'],
                 ]);
@@ -39,7 +38,7 @@ class AuthController extends Controller
             'message' => 'User logged in successfully',
             'access_token' => $tokens['access_token'],
             'refresh_token' => $tokens['refresh_token'],
-            'id' => (string)$user->_id,
+            'id' => (string) $user->_id,
             'name' => $user->name,
             'email' => $user->email,
         ], 201);
@@ -47,11 +46,12 @@ class AuthController extends Controller
 
     public function destroy(Request $request): JsonResponse
     {
-        $plainRefreshToken = $request->string('refresh_token');
+        $plainRefreshToken = $request->header('X-Refresh-Token')
+            ?? $request->string('refresh_token')->toString();
 
         $refreshToken = RefreshToken::whereNull('revoked_at')
             ->get()
-            ->first(fn($t) => Hash::check($plainRefreshToken, $t->token));
+            ->first(fn ($t) => Hash::check($plainRefreshToken, $t->token));
 
         if ($refreshToken) {
             $refreshToken->update(['revoked_at' => now()]);

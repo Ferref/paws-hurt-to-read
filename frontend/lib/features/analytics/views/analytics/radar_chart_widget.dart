@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'package:fl_chart/fl_chart.dart';
 
-
 class RadarChartWidget extends StatelessWidget {
   const RadarChartWidget({
     super.key,

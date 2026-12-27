@@ -2,11 +2,10 @@
 
 namespace App\Identity\Http;
 
-use Illuminate\Http\Request;
-use Symfony\Component\HttpFoundation\JsonResponse;
-
 use App\Http\Controllers\Controller;
 use App\Identity\Application\TokenService;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\JsonResponse;
 
 class TokenController extends Controller
 {
@@ -14,7 +13,7 @@ class TokenController extends Controller
     {
         $refreshToken = $request->header('X-Refresh-Token');
 
-        if (!$refreshToken) {
+        if (! $refreshToken) {
             return response()->json([
                 'message' => 'Refresh token missing',
             ], 401);

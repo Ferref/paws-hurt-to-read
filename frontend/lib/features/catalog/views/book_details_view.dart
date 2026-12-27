@@ -169,7 +169,7 @@ class _BookDetailsViewState extends State<BookDetailsView> {
                           icon: success
                               ? Icon(FontAwesomeIcons.cat, size: 50)
                               : Icon(FontAwesomeIcons.bug, size: 50),
-                          success: success
+                          success: success,
                         ),
                       );
                     },

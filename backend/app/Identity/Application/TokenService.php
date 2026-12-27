@@ -4,17 +4,15 @@ declare(strict_types=1);
 
 namespace App\Identity\Application;
 
+use App\Identity\Models\RefreshToken;
+use App\Identity\Models\User;
+use DateTimeImmutable;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
-
-use DateTimeImmutable;
 use Lcobucci\JWT\Builder;
 use Lcobucci\JWT\JwtFacade;
 use Lcobucci\JWT\Signer\Hmac\Sha256;
 use Lcobucci\JWT\Signer\Key\InMemory;
-
-use App\Identity\Models\RefreshToken;
-use App\Identity\Models\User;
 
 class TokenService
 {
@@ -28,9 +26,9 @@ class TokenService
         $refreshToken = RefreshToken::whereNull('revoked_at')
             ->where('expires_at', '>', now())
             ->get()
-            ->first(fn($t) => Hash::check($plainRefreshToken, $t->token));
+            ->first(fn ($t) => Hash::check($plainRefreshToken, $t->token));
 
-        if (!$refreshToken) {
+        if (! $refreshToken) {
             abort(401);
         }
 
@@ -67,10 +65,10 @@ class TokenService
 
     private function createAccessToken(string $userId): string
     {
-        return (new JwtFacade())->issue(
-            new Sha256(),
+        return (new JwtFacade)->issue(
+            new Sha256,
             InMemory::plainText(config('jwt.secret')),
-            static fn(Builder $builder, DateTimeImmutable $now) => $builder
+            static fn (Builder $builder, DateTimeImmutable $now) => $builder
                 ->issuedBy(config('app.url'))
                 ->relatedTo($userId)
                 ->issuedAt($now)

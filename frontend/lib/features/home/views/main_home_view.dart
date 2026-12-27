@@ -27,10 +27,7 @@ class _MainHomeViewState extends State<MainHomeView> {
 
   final ExploreViewModel _exploreVm = getIt<ExploreViewModel>();
 
-  final List<Widget?> _tabPages = [
-    MyBooksView(),
-    null,
-  ];
+  final List<Widget?> _tabPages = [MyBooksView(), null];
 
   _DrawerPage _drawerPage = _DrawerPage.none;
   int _selectedIndex = 0;
@@ -128,10 +125,7 @@ class _MainHomeViewState extends State<MainHomeView> {
       case _DrawerPage.none:
         return IndexedStack(
           index: _selectedIndex,
-          children: [
-            _tabPages[0]!,
-            _tabPages[1] ?? const SizedBox.shrink(),
-          ],
+          children: [_tabPages[0]!, _tabPages[1] ?? const SizedBox.shrink()],
         );
     }
   }
@@ -144,7 +138,10 @@ class _MainHomeViewState extends State<MainHomeView> {
     return AppBar(
       backgroundColor: Theme.of(context).canvasColor,
       iconTheme: Theme.of(context).iconTheme,
-      title: Text(_title, style: TextStyle(color: Theme.of(context).appBarTheme.foregroundColor)),
+      title: Text(
+        _title,
+        style: TextStyle(color: Theme.of(context).appBarTheme.foregroundColor),
+      ),
     );
   }
 

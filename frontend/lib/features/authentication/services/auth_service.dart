@@ -208,6 +208,7 @@ class AuthService {
         Uri.parse('$host/$logoutEndpoint'),
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': 'Bearer ${user.accessToken}',
           'X-Refresh-Token': refreshToken,
         },
       );

@@ -1,10 +1,7 @@
-
 import 'package:flutter/material.dart';
 import 'package:frontend/features/catalog/models/book_details.dart';
 
 import 'package:frontend/shared/common/book_card.dart';
-
-
 
 class BooksWidget extends StatelessWidget {
   const BooksWidget({super.key, required this.details});
@@ -25,4 +22,3 @@ class BooksWidget extends StatelessWidget {
     );
   }
 }
-

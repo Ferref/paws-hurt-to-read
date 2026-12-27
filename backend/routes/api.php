@@ -2,14 +2,13 @@
 
 declare(strict_types=1);
 
-use Illuminate\Support\Facades\Route;
-
-use App\Identity\Http\RegistrationController;
-use App\Identity\Http\AuthController;
-use App\Identity\Http\TokenController;
-use App\Library\Http\UserBookController;
 use App\Catalog\Http\BookController;
 use App\Catalog\Http\EpubController;
+use App\Identity\Http\AuthController;
+use App\Identity\Http\RegistrationController;
+use App\Identity\Http\TokenController;
+use App\Library\Http\UserBookController;
+use Illuminate\Support\Facades\Route;
 
 // Auth
 Route::post('/auth/register', [RegistrationController::class, 'store']);
@@ -18,7 +17,7 @@ Route::middleware('jwt')->patch('/auth/users/{user}/password', [RegistrationCont
 
 Route::post('/auth/login', [AuthController::class, 'store']);
 
-Route::middleware('jwt')->post('/auth/logout', [AuthController::class, 'destroy']);
+Route::post('/auth/logout', [AuthController::class, 'destroy']);
 Route::middleware('jwt')->post('/auth/refresh', [TokenController::class, 'refresh']);
 
 // User books

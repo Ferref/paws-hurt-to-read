@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class SearchBarWidget extends StatefulWidget {
-  const SearchBarWidget({super.key});
+  final ValueChanged<String> onChanged;
+
+  const SearchBarWidget({super.key, required this.onChanged});
 
   @override
   State<SearchBarWidget> createState() => _SearchBarWidgetState();
@@ -14,11 +16,19 @@ class _SearchBarWidgetState extends State<SearchBarWidget> {
     return Padding(
       padding: const EdgeInsets.all(8.0),
       child: TextField(
-        style: GoogleFonts.poppins(color: Theme.of(context).appBarTheme.backgroundColor),
+        onChanged: widget.onChanged,
+        style: GoogleFonts.poppins(
+          color: Theme.of(context).appBarTheme.backgroundColor,
+        ),
         decoration: InputDecoration(
           hintText: 'Search books...',
-          hintStyle: GoogleFonts.poppins(color: Theme.of(context).appBarTheme.foregroundColor),
-          prefixIcon: Icon(Icons.search, color: Theme.of(context).appBarTheme.foregroundColor),
+          hintStyle: GoogleFonts.poppins(
+            color: Theme.of(context).appBarTheme.foregroundColor,
+          ),
+          prefixIcon: Icon(
+            Icons.search,
+            color: Theme.of(context).appBarTheme.foregroundColor,
+          ),
           filled: true,
           fillColor: Theme.of(context).focusColor,
           border: OutlineInputBorder(

@@ -17,7 +17,9 @@ class _ThemeViewState extends State<ThemeView> {
       backgroundColor: Colors.black,
       appBar: AppBar(
         backgroundColor: Theme.of(context).canvasColor,
-        iconTheme: IconThemeData(color: Theme.of(context).appBarTheme.foregroundColor),
+        iconTheme: IconThemeData(
+          color: Theme.of(context).appBarTheme.foregroundColor,
+        ),
         title: Text(
           'Change theme',
           style: GoogleFonts.lato(
@@ -32,9 +34,7 @@ class _ThemeViewState extends State<ThemeView> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            DarkmodeSwitch()
-          ],
+          children: [DarkmodeSwitch()],
         ),
       ),
     );

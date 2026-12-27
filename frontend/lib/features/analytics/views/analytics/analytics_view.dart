@@ -41,9 +41,16 @@ class _AnalyticsViewState extends State<AnalyticsView> {
             const SizedBox(height: 40),
             SectionTitleWidget(context: context, text: "How about genres?"),
             const SizedBox(height: 10),
-            RadarChartWidget(context: context, categories: categories, categoryValues: categoryValues),
+            RadarChartWidget(
+              context: context,
+              categories: categories,
+              categoryValues: categoryValues,
+            ),
             const SizedBox(height: 50),
-            SectionTitleWidget(context: context, text: "Are your books well-spoken?"),
+            SectionTitleWidget(
+              context: context,
+              text: "Are your books well-spoken?",
+            ),
             const SizedBox(height: 10),
             LineChartWidget(commonWords: commonWords, context: context),
             const SizedBox(height: 50),

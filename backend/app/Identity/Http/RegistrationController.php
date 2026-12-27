@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace App\Identity\Http;
 
-use Illuminate\Http\Request;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Hash;
-
 use App\Http\Controllers\Controller;
 use App\Identity\Application\TokenService;
 use App\Identity\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 
 class RegistrationController extends Controller
 {
@@ -27,7 +26,7 @@ class RegistrationController extends Controller
             return response()->json(['errors' => $e->errors()], 422);
         }
 
-        $user = new User();
+        $user = new User;
         $user->name = $validated['name'];
         $user->email = $validated['email'];
         $user->password = bcrypt($validated['password']);
@@ -39,7 +38,7 @@ class RegistrationController extends Controller
             'message' => 'User registered successfully',
             'access_token' => $tokens['access_token'],
             'refresh_token' => $tokens['refresh_token'],
-            'id' => (string) $user->id,
+            'id' => (string) $user->_id,
             'name' => $user->name,
             'email' => $user->email,
         ], 201);
@@ -74,8 +73,8 @@ class RegistrationController extends Controller
 
         if (
             User::where('email', $validated['new_email'])
-            ->where('_id', '!=', $user->_id)
-            ->exists()
+                ->where('_id', '!=', $user->_id)
+                ->exists()
         ) {
             return response()->json([
                 'message' => 'Email already in use',
@@ -107,18 +106,18 @@ class RegistrationController extends Controller
             ], 422);
         }
 
-        if (!Hash::check($validated['old_password'], $user->password)) {
+        if (! Hash::check($validated['old_password'], $user->password)) {
             return response()->json([
                 'errors' => [
-                    'old_password' => 'Please provide the correct credentials'
-                ]
+                    'old_password' => 'Please provide the correct credentials',
+                ],
             ], 401);
         }
 
         if (Hash::check($validated['new_password'], $user->password)) {
             return response()->json([
-                'errors' => ['
-                    New password must be different from the old password'
+                'errors' => [
+                    'new_password' => ['New password must be different from the old password'],
                 ],
             ], 400);
         }

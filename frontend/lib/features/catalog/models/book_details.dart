@@ -43,13 +43,25 @@ class BookDetails {
       bookshelves: json['bookshelves'] ?? [],
       formats: json['formats'] ?? {},
       downloadCount: json['download_count']?.toInt(),
-      issued: json['issued'] != null ? DateTime.parse(json['issued'].toString()) : null,
+      issued: json['issued'] != null
+          ? DateTime.parse(json['issued'].toString())
+          : null,
       summary: json['summary']?.toString(),
-      readingEaseScore: json['reading_ease_score']==null?null:(json['reading_ease_score'] is num?(json['reading_ease_score'] as num).toDouble():double.tryParse(json['reading_ease_score'].toString())),
+      readingEaseScore: json['reading_ease_score'] == null
+          ? null
+          : (json['reading_ease_score'] is num
+                ? (json['reading_ease_score'] as num).toDouble()
+                : double.tryParse(json['reading_ease_score'].toString())),
       coverImage: json['cover_image']?.toString(),
-      removedFromCatalog: json['removed_from_catalog'] != null ? (json['removed_from_catalog'].toString().toLowerCase() == 'true') : null,
-      createdAt: json['created_at'] != null ? DateTime.parse(json['created_at'].toString()) : null,
-      updatedAt: json['updated_at'] != null ? DateTime.parse(json['updated_at'].toString()) : null,
+      removedFromCatalog: json['removed_from_catalog'] != null
+          ? (json['removed_from_catalog'].toString().toLowerCase() == 'true')
+          : null,
+      createdAt: json['created_at'] != null
+          ? DateTime.parse(json['created_at'].toString())
+          : null,
+      updatedAt: json['updated_at'] != null
+          ? DateTime.parse(json['updated_at'].toString())
+          : null,
     );
   }
 }

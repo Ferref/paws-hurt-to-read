@@ -108,7 +108,7 @@ class LoginViewState extends State<LoginView> {
 
                       if (!context.mounted) {
                         return;
-                      } 
+                      }
 
                       if (user != null) {
                         Navigator.pushReplacement(

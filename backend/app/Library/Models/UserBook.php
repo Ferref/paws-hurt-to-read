@@ -2,19 +2,20 @@
 
 namespace App\Library\Models;
 
-use MongoDB\Laravel\Eloquent\Model;
-use App\Identity\Models\User;
 use App\Catalog\Models\Book;
+use App\Identity\Models\User;
+use MongoDB\Laravel\Eloquent\Model;
 
 class UserBook extends Model
 {
     protected $connection = 'mongodb';
+
     protected $collection = 'user_books';
 
     protected $fillable = [
         'user_id',
         'book_id',
-        'cfi'
+        'cfi',
     ];
 
     public function user()

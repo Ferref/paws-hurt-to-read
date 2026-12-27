@@ -59,7 +59,9 @@ class LineChartWidget extends StatelessWidget {
                           child: Text(
                             sortedEntries[index].key,
                             style: TextStyle(
-                              color: Theme.of(context).appBarTheme.foregroundColor,
+                              color: Theme.of(
+                                context,
+                              ).appBarTheme.foregroundColor,
                               fontSize: 16,
                             ),
                           ),

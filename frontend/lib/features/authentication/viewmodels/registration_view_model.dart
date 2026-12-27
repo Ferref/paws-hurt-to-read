@@ -5,7 +5,7 @@ import 'package:frontend/features/authentication/services/registration_service.d
 
 class RegistrationViewModel extends ChangeNotifier {
   final RegistrationService _registrationService;
-  
+
   User? _user;
   bool _loading = false;
 
@@ -14,20 +14,26 @@ class RegistrationViewModel extends ChangeNotifier {
   User? get user => _user;
   bool get loading => _loading;
 
-  Future<User?> store(String name, String email, String password, String passwordConfirmation) async {
+  Future<User?> store(
+    String name,
+    String email,
+    String password,
+    String passwordConfirmation,
+  ) async {
     _loading = true;
     notifyListeners();
-    
-    _user = await _registrationService.store(
-      name: name,
-      email: email,
-      password: password,
-      passwordConfirmation: passwordConfirmation,
-    );
-    
-    _loading = false;
-    notifyListeners();
 
-    return _user;
+    try {
+      _user = await _registrationService.store(
+        name: name,
+        email: email,
+        password: password,
+        passwordConfirmation: passwordConfirmation,
+      );
+      return _user;
+    } finally {
+      _loading = false;
+      notifyListeners();
+    }
   }
 }

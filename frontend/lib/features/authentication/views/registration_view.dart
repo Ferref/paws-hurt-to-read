@@ -72,7 +72,9 @@ class RegistrationViewState extends State<RegistrationView> {
               ),
               const SizedBox(height: 26),
               TextField(
-                style: TextStyle(color: Theme.of(context).appBarTheme.foregroundColor),
+                style: TextStyle(
+                  color: Theme.of(context).appBarTheme.foregroundColor,
+                ),
                 controller: _usernameController,
                 decoration: InputDecoration(
                   labelText: 'Username',
@@ -82,7 +84,9 @@ class RegistrationViewState extends State<RegistrationView> {
               ),
               const SizedBox(height: 26),
               TextField(
-                style: TextStyle(color: Theme.of(context).appBarTheme.foregroundColor),
+                style: TextStyle(
+                  color: Theme.of(context).appBarTheme.foregroundColor,
+                ),
                 controller: _emailController,
                 decoration: InputDecoration(
                   labelText: 'Email',
@@ -92,7 +96,9 @@ class RegistrationViewState extends State<RegistrationView> {
               ),
               const SizedBox(height: 16),
               TextField(
-                style: TextStyle(color: Theme.of(context).appBarTheme.foregroundColor),
+                style: TextStyle(
+                  color: Theme.of(context).appBarTheme.foregroundColor,
+                ),
                 controller: _passwordController,
                 decoration: InputDecoration(
                   labelText: 'Password',
@@ -103,7 +109,9 @@ class RegistrationViewState extends State<RegistrationView> {
               ),
               const SizedBox(height: 26),
               TextField(
-                style: TextStyle(color: Theme.of(context).appBarTheme.foregroundColor),
+                style: TextStyle(
+                  color: Theme.of(context).appBarTheme.foregroundColor,
+                ),
                 controller: _passwordConfirmationController,
                 decoration: InputDecoration(
                   labelText: 'Confirm Password',

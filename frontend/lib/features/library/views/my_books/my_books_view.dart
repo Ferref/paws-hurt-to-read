@@ -20,6 +20,7 @@ class MyBooksView extends StatefulWidget {
 class _MyBooksViewState extends State<MyBooksView>
     with AutomaticKeepAliveClientMixin {
   final MyBooksViewModel vm = getIt<MyBooksViewModel>();
+  String _searchQuery = '';
 
   @override
   void initState() {
@@ -140,7 +141,11 @@ class _MyBooksViewState extends State<MyBooksView>
       body: SafeArea(
         child: Column(
           children: [
-            const SearchBarWidget(),
+            SearchBarWidget(
+              onChanged: (searchQuery) {
+                setState(() => _searchQuery = searchQuery);
+              },
+            ),
             Expanded(
               child: ListenableBuilder(
                 listenable: vm,
@@ -157,7 +162,10 @@ class _MyBooksViewState extends State<MyBooksView>
                         Icon(FontAwesomeIcons.searchengin, size: 100),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 24),
-                          child: Text(vm.error.toString().replaceAll("Exception: ", ""), style: GoogleFonts.poppins(fontSize: 24)),
+                          child: Text(
+                            vm.error.toString().replaceAll("Exception: ", ""),
+                            style: GoogleFonts.poppins(fontSize: 24),
+                          ),
                         ),
                         ElevatedButton(
                           onPressed: _refresh,
@@ -167,13 +175,25 @@ class _MyBooksViewState extends State<MyBooksView>
                     );
                   }
 
-                  if (vm.books.isEmpty) {
-                    return const Center(child: Text('No books found'));
+                  final visibleBooks = vm.books.where((userBook) {
+                    return userBook.book.title.toLowerCase().contains(
+                      _searchQuery.toLowerCase(),
+                    );
+                  }).toList();
+
+                  if (visibleBooks.isEmpty) {
+                    return Center(
+                      child: Text(
+                        _searchQuery.isEmpty
+                            ? 'No books found'
+                            : 'No matching books',
+                      ),
+                    );
                   }
 
                   return RefreshIndicator(
                     onRefresh: _refresh,
-                    child: _buildGrid(vm.books),
+                    child: _buildGrid(visibleBooks),
                   );
                 },
               ),

@@ -24,7 +24,10 @@ class _DarkmodeSwitchState extends State<DarkmodeSwitch> {
           children: [
             Text(
               "Dark mode",
-              style: GoogleFonts.poppins(fontSize: 24, color: Theme.of(context).navigationBarTheme.shadowColor),
+              style: GoogleFonts.poppins(
+                fontSize: 24,
+                color: Theme.of(context).navigationBarTheme.shadowColor,
+              ),
             ),
             Switch(
               value: AdaptiveTheme.of(context).mode.isDark,

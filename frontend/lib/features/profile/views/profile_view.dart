@@ -143,7 +143,6 @@ class _ProfileViewState extends State<ProfileView> {
                 newPasswordError = null;
                 confirmationError = null;
               });
-
             }
 
             return AlertDialog(

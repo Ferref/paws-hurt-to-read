@@ -16,7 +16,10 @@ class SectionTitleWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: GoogleFonts.poppins(color: Theme.of(context).appBarTheme.foregroundColor, fontSize: 26),
+      style: GoogleFonts.poppins(
+        color: Theme.of(context).appBarTheme.foregroundColor,
+        fontSize: 26,
+      ),
     );
   }
 }

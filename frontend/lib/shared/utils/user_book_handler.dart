@@ -36,9 +36,7 @@ class UserBookHandler {
             ),
           ),
           body: EpubViewer(
-            displaySettings: EpubDisplaySettings(
-              theme: EpubTheme.dark(),
-            ),
+            displaySettings: EpubDisplaySettings(theme: EpubTheme.dark()),
             epubController: epubController,
             epubSource: EpubSource.fromFile(File(filePath)),
           ),

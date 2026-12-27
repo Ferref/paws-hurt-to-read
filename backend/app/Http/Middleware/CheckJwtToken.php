@@ -4,19 +4,17 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Identity\Models\User;
 use Closure;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpFoundation\Response;
-
-use App\Identity\Models\User;
 use Illuminate\Support\Facades\Auth;
-
+use Lcobucci\Clock\SystemClock;
 use Lcobucci\JWT\JwtFacade;
-use Lcobucci\JWT\Validation\Constraint\SignedWith;
-use Lcobucci\JWT\Validation\Constraint\LooseValidAt;
 use Lcobucci\JWT\Signer\Hmac\Sha256;
 use Lcobucci\JWT\Signer\Key\InMemory;
-use Lcobucci\Clock\SystemClock;
+use Lcobucci\JWT\Validation\Constraint\LooseValidAt;
+use Lcobucci\JWT\Validation\Constraint\SignedWith;
+use Symfony\Component\HttpFoundation\Response;
 
 class CheckJwtToken
 {
@@ -36,7 +34,7 @@ class CheckJwtToken
             $token = $this->jwtFacade->parse(
                 $tokenString,
                 new SignedWith(
-                    new Sha256(),
+                    new Sha256,
                     InMemory::plainText((string) config('jwt.secret'))
                 ),
                 new LooseValidAt(SystemClock::fromUTC())

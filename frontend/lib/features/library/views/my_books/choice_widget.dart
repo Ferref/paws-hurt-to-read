@@ -80,7 +80,6 @@ class _ChoiceWidgetState extends State<ChoiceWidget> {
                               widget.bookId,
                             );
                           } catch (e) {
-
                             if (!context.mounted) {
                               return;
                             }

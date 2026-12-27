@@ -3,10 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:carousel_slider/carousel_slider.dart';
 
 class RecommendationsWidget extends StatelessWidget {
-  const RecommendationsWidget({
-    super.key,
-    required this.context,
-  });
+  const RecommendationsWidget({super.key, required this.context});
 
   final BuildContext context;
 
@@ -49,7 +46,10 @@ class RecommendationsWidget extends StatelessWidget {
                         onPressed: () {},
                         child: Text(
                           "See details",
-                          style: TextStyle(color: Theme.of(context).canvasColor, fontSize: 24),
+                          style: TextStyle(
+                            color: Theme.of(context).canvasColor,
+                            fontSize: 24,
+                          ),
                         ),
                       ),
                     ],

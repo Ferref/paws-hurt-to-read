@@ -7,6 +7,7 @@ use MongoDB\Laravel\Eloquent\Model;
 class RefreshToken extends Model
 {
     protected $connection = 'mongodb';
+
     protected $collection = 'refresh_tokens';
 
     protected $fillable = [
@@ -14,6 +15,6 @@ class RefreshToken extends Model
         'token',
         'expires_at',
         'revoked_at',
-        'device'
+        'device',
     ];
 }

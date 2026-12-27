@@ -31,7 +31,10 @@ class DrawerWidget extends StatelessWidget {
                   FontAwesomeIcons.paw,
                   size: 50,
                   shadows: <Shadow>[
-                    Shadow(color: Theme.of(context).cardColor, blurRadius: 15.0),
+                    Shadow(
+                      color: Theme.of(context).cardColor,
+                      blurRadius: 15.0,
+                    ),
                   ],
                 ),
               ],

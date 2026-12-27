@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace App\Catalog\Infrastructure;
 
-use Illuminate\Support\Facades\Http;
-use Psr\Log\LoggerInterface as Logger;
-use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\File\File;
-
 use App\Catalog\Models\Book;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Psr\Log\LoggerInterface as Logger;
+use Symfony\Component\HttpFoundation\File\File;
 
 class BookRepository
 {
@@ -28,7 +27,7 @@ class BookRepository
 
         $ids = range($start, $end);
 
-        $booksEndpoint = 'https://' . $host . $booksEndpoint . '?' . http_build_query(['ids' => implode(',', $ids)]);
+        $booksEndpoint = 'https://'.$host.$booksEndpoint.'?'.http_build_query(['ids' => implode(',', $ids)]);
 
         try {
             $response = Http::withHeaders([
@@ -41,7 +40,7 @@ class BookRepository
                 $data = $response->json();
 
                 $this->logger->info('Fetched books successfully', [
-                    'count' => count($data['results'] ?? [])
+                    'count' => count($data['results'] ?? []),
                 ]);
 
                 return $data['results'] ?? [];
@@ -96,17 +95,18 @@ class BookRepository
         foreach ($books as $book) {
             $epubUrl = $book->formats['application/epub+zip'] ?? null;
 
-            if (!$epubUrl) {
+            if (! $epubUrl) {
                 $this->logger->info('No EPUB for book', [
                     'id' => $book->id,
                     'title' => $book->title,
                 ]);
+
                 continue;
             }
 
             $content = Http::get($epubUrl)->body();
 
-            $filename = $book->id . '.epub';
+            $filename = $book->id.'.epub';
 
             Storage::put("epubs/{$filename}", $content);
 
@@ -121,7 +121,7 @@ class BookRepository
     {
         $path = "epubs/{$id}.epub";
 
-        if (!Storage::exists($path)) {
+        if (! Storage::exists($path)) {
             abort(404, 'Epub file not found!');
         }
 
