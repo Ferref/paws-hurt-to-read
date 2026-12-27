@@ -2,23 +2,23 @@ import 'package:flutter/material.dart';
 
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:frontend/utils/user_book_handler.dart';
+import 'package:frontend/shared/utils/user_book_handler.dart';
 import 'package:get_it/get_it.dart';
 import 'package:adaptive_theme/adaptive_theme.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_inappwebview_android/flutter_inappwebview_android.dart';
 
-import 'package:frontend/services/book_service.dart';
-import 'package:frontend/services/registration_service.dart';
-import 'package:frontend/services/auth_service.dart';
+import 'package:frontend/features/catalog/services/book_service.dart';
+import 'package:frontend/features/authentication/services/registration_service.dart';
+import 'package:frontend/features/authentication/services/auth_service.dart';
 
-import 'package:frontend/viewmodels/book_details_view_model.dart';
-import 'package:frontend/viewmodels/explore_view_model.dart';
-import 'package:frontend/viewmodels/auth_view_model.dart';
-import 'package:frontend/viewmodels/registration_view_model.dart';
-import 'package:frontend/viewmodels/my_books_view_model.dart';
+import 'package:frontend/features/catalog/viewmodels/book_details_view_model.dart';
+import 'package:frontend/features/catalog/viewmodels/explore_view_model.dart';
+import 'package:frontend/features/authentication/viewmodels/auth_view_model.dart';
+import 'package:frontend/features/authentication/viewmodels/registration_view_model.dart';
+import 'package:frontend/features/library/viewmodels/my_books_view_model.dart';
 
-import 'package:frontend/views/login_view.dart';
+import 'package:frontend/features/authentication/views/login_view.dart';
 
 final GetIt getIt = GetIt.instance;
 

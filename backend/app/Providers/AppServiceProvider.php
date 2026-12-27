@@ -8,15 +8,11 @@ use Illuminate\Support\Facades\Route;
 
 use Illuminate\Support\ServiceProvider;
 use Psr\Log\LoggerInterface as Logger;
-use App\Repositories\BookRepository;
-
-use App\Models\Book;
+use App\Catalog\Infrastructure\BookRepository;
+use App\Catalog\Models\Book;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
         $this->app->bind(BookRepository::class, function ($app) {
@@ -25,9 +21,6 @@ class AppServiceProvider extends ServiceProvider
         }); 
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
         Route::bind('book', function ($value) {

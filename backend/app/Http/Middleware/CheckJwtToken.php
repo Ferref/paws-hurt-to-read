@@ -8,7 +8,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-use App\Models\User;
+use App\Identity\Models\User;
 use Illuminate\Support\Facades\Auth;
 
 use Lcobucci\JWT\JwtFacade;

@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
 
-use App\Http\Controllers\RegistrationController;
-use App\Http\Controllers\AuthController;
-use App\Http\Controllers\TokenController;
-use App\Http\Controllers\UserBookController;
-use App\Http\Controllers\BookController;
-use App\Http\Controllers\EpubController;
+use App\Identity\Http\RegistrationController;
+use App\Identity\Http\AuthController;
+use App\Identity\Http\TokenController;
+use App\Library\Http\UserBookController;
+use App\Catalog\Http\BookController;
+use App\Catalog\Http\EpubController;
 
 // Auth
 Route::post('/auth/register', [RegistrationController::class, 'store']);
