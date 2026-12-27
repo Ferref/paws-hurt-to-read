@@ -3,14 +3,8 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'package:frontend/features/settings/views/settings/theme/darkmode_switch.dart';
 
-class ThemeView extends StatefulWidget {
+class ThemeView extends StatelessWidget {
   const ThemeView({super.key});
-
-  @override
-  State<ThemeView> createState() => _ThemeViewState();
-}
-
-class _ThemeViewState extends State<ThemeView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(

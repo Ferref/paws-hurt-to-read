@@ -1,21 +1,22 @@
-import 'dart:developer' as developer;
 import 'package:flutter/material.dart';
 import 'package:frontend/features/authentication/services/auth_service.dart';
+import 'package:frontend/shared/common/dialog_layout.dart';
+import 'package:frontend/shared/common/messages.dart';
+import 'package:frontend/shared/utils/error_messages.dart';
 import 'package:frontend/shared/utils/user_book_handler.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import 'package:frontend/main.dart';
 
+const double _loadingIndicatorSize = 18;
+
 class ChoiceWidget extends StatefulWidget {
   final String title;
   final String message;
-  final AuthService _authService = getIt<AuthService>();
-  final UserBookHandler _userBookHandler = getIt<UserBookHandler>();
-
   final int bookId;
 
-  ChoiceWidget({
+  const ChoiceWidget({
     super.key,
     required this.title,
     required this.message,
@@ -27,14 +28,73 @@ class ChoiceWidget extends StatefulWidget {
 }
 
 class _ChoiceWidgetState extends State<ChoiceWidget> {
+  final AuthService _authService = getIt<AuthService>();
+  final UserBookHandler _userBookHandler = getIt<UserBookHandler>();
   bool _loading = false;
+
+  void _closeWithMessage(String message, {bool bookChanged = false}) {
+    if (!mounted) {
+      return;
+    }
+
+    Navigator.pop(context, bookChanged);
+    showMessage(context, message);
+  }
+
+  Future<void> _openBook() async {
+    setState(() => _loading = true);
+
+    try {
+      final bookOnDevice = await _userBookHandler.isBookOnDevice(widget.bookId);
+
+      if (!bookOnDevice) {
+        await _authService.downloadEpub(bookId: widget.bookId);
+      }
+
+      await _authService.updateReadingProgress(
+        bookId: widget.bookId,
+        downloaded: true,
+        readCount: 1,
+      );
+
+      if (!mounted) {
+        return;
+      }
+
+      _userBookHandler.openBook(context, widget.bookId);
+    } catch (error) {
+      _closeWithMessage(ErrorMessages.text(error));
+    } finally {
+      if (mounted) {
+        setState(() => _loading = false);
+      }
+    }
+  }
+
+  Future<void> _removeFromDevice() async {
+    try {
+      await _userBookHandler.deleteBookFromDevice(widget.bookId);
+      _closeWithMessage('Book deleted from device...');
+    } catch (_) {
+      _closeWithMessage('Failed to delete book from device...');
+    }
+  }
+
+  Future<void> _removeFromAccount() async {
+    try {
+      await _authService.deleteBook(widget.bookId);
+      _closeWithMessage('Book removed from you account...', bookChanged: true);
+    } catch (_) {
+      _closeWithMessage('Could not delete book, please try again later...');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final textStyle = GoogleFonts.poppins();
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 200, horizontal: 10),
+      padding: dialogMargin,
       child: AlertDialog(
         title: Center(child: Text(widget.title, style: textStyle)),
         content: Column(
@@ -55,64 +115,11 @@ class _ChoiceWidgetState extends State<ChoiceWidget> {
             child: Column(
               children: [
                 TextButton.icon(
-                  onPressed: _loading
-                      ? null
-                      : () async {
-                          setState(() => _loading = true);
-
-                          try {
-                            bool bookOnDevice = await widget._userBookHandler
-                                .isBookOnDevice(widget.bookId);
-                            developer.log(bookOnDevice.toString());
-
-                            if (!bookOnDevice) {
-                              await widget._authService.downloadEpub(
-                                bookId: widget.bookId,
-                              );
-                            }
-
-                            if (!context.mounted) {
-                              return;
-                            }
-
-                            await widget._authService.updateReadingProgress(
-                              bookId: widget.bookId,
-                              downloaded: true,
-                              readCount: 1,
-                            );
-
-                            if (!context.mounted) {
-                              return;
-                            }
-
-                            widget._userBookHandler.openBook(
-                              context,
-                              widget.bookId,
-                            );
-                          } catch (e) {
-                            if (!context.mounted) {
-                              return;
-                            }
-
-                            Navigator.pop(context);
-
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  e.toString().replaceFirst('Exception: ', ''),
-                                ),
-                              ),
-                            );
-                          } finally {
-                            if (mounted) {
-                              setState(() => _loading = false);
-                            }
-                          }
-                        },
+                  onPressed: _loading ? null : _openBook,
                   icon: _loading
                       ? const SizedBox(
-                          width: 18,
-                          height: 18,
+                          width: _loadingIndicatorSize,
+                          height: _loadingIndicatorSize,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(FontAwesomeIcons.bookOpen),
@@ -121,76 +128,15 @@ class _ChoiceWidgetState extends State<ChoiceWidget> {
                     style: const TextStyle(fontSize: 24),
                   ),
                 ),
-
                 const SizedBox(height: 4),
                 TextButton.icon(
-                  onPressed: () async {
-                    try {
-                      bool deleted = await widget._userBookHandler
-                          .deleteBookFromDevice(widget.bookId);
-
-                      if (deleted) {
-                        if (!context.mounted) {
-                          return;
-                        }
-
-                        Navigator.pop(context);
-
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('Book deleted from device...'),
-                          ),
-                        );
-                      }
-                    } catch (e) {
-                      if (!context.mounted) {
-                        return;
-                      }
-
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Failed to delete book from device...'),
-                        ),
-                      );
-                    }
-                  },
+                  onPressed: _removeFromDevice,
                   icon: const Icon(FontAwesomeIcons.trash),
                   label: const Text('Remove from device'),
                 ),
                 const SizedBox(height: 2),
                 TextButton.icon(
-                  onPressed: () async {
-                    try {
-                      await widget._authService.deleteBook(widget.bookId);
-
-                      if (!context.mounted) {
-                        return;
-                      }
-
-                      Navigator.pop(context, true);
-
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Book removed from you account...'),
-                        ),
-                      );
-                    } catch (e) {
-                      if (!context.mounted) {
-                        return;
-                      }
-
-                      Navigator.pop(context);
-
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Could not delete book, please try again later...',
-                          ),
-                        ),
-                      );
-                    }
-                  },
+                  onPressed: _removeFromAccount,
                   icon: const Icon(FontAwesomeIcons.userSlash),
                   label: const Text('Remove from account'),
                 ),

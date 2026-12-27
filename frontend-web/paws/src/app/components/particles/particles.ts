@@ -5,7 +5,6 @@ import { loadFull } from 'tsparticles';
 
 @Component({
   selector: 'app-particles',
-  standalone: true,
   imports: [NgxParticlesModule],
   templateUrl: './particles.html'
 })
@@ -91,9 +90,5 @@ export class Particles implements OnInit {
     this.ngParticlesService.init(async engine => {
       await loadFull(engine);
     });
-  }
-
-  particlesLoaded(container: any) {
-    console.log(container);
   }
 }

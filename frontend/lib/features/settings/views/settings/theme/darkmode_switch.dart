@@ -2,15 +2,8 @@ import 'package:adaptive_theme/adaptive_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-class DarkmodeSwitch extends StatefulWidget {
+class DarkmodeSwitch extends StatelessWidget {
   const DarkmodeSwitch({super.key});
-
-  @override
-  State<DarkmodeSwitch> createState() => _DarkmodeSwitchState();
-}
-
-class _DarkmodeSwitchState extends State<DarkmodeSwitch> {
-  bool light = true;
 
   @override
   Widget build(BuildContext context) {

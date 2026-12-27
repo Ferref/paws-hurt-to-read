@@ -5,48 +5,41 @@ declare(strict_types=1);
 namespace App\Catalog\Infrastructure;
 
 use App\Catalog\Models\Book;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
-use Psr\Log\LoggerInterface as Logger;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\File\File;
+use Throwable;
 
 class BookRepository
 {
-    private $logger;
+    private const EPUB_FORMAT = 'application/epub+zip';
 
-    public function __construct(Logger $logger)
+    public function __construct(private LoggerInterface $logger) {}
+
+    public function fetchBooks(int $firstBookId, int $lastBookId): array
     {
-        $this->logger = $logger;
-    }
-
-    public function fetchBooks(int $start, int $end): array
-    {
-        $host = config('services.book_provider.host');
-        $key = config('services.book_provider.key');
-        $booksEndpoint = config('services.book_provider.books_endpoint');
-
-        $ids = range($start, $end);
-
-        $booksEndpoint = 'https://'.$host.$booksEndpoint.'?'.http_build_query(['ids' => implode(',', $ids)]);
+        $providerHost = config('services.book_provider.host');
+        $requestedBookIds = implode(',', range($firstBookId, $lastBookId));
+        $booksUrl = 'https://'.$providerHost.config('services.book_provider.books_endpoint')
+            .'?'.http_build_query(['ids' => $requestedBookIds]);
 
         try {
             $response = Http::withHeaders([
-                'x-rapidapi-host' => $host,
-                'x-rapidapi-key' => $key,
-            ])->get($booksEndpoint);
+                'x-rapidapi-host' => $providerHost,
+                'x-rapidapi-key' => config('services.book_provider.key'),
+            ])->get($booksUrl);
 
             if ($response->successful()) {
+                $books = $response->json('results', []);
 
-                $data = $response->json();
+                $this->logger->info('Fetched books successfully', ['count' => count($books)]);
 
-                $this->logger->info('Fetched books successfully', [
-                    'count' => count($data['results'] ?? []),
-                ]);
-
-                return $data['results'] ?? [];
+                return $books;
             }
-        } catch (\Throwable $e) {
-            $this->logger->error('Failed to fetch books', ['error' => $e->getMessage()]);
+        } catch (Throwable $exception) {
+            $this->logger->error('Failed to fetch books', ['error' => $exception->getMessage()]);
         }
 
         return [];
@@ -54,9 +47,9 @@ class BookRepository
 
     public function saveBook(array $bookData): void
     {
-        $book = Book::updateOrCreate(
+        Book::updateOrCreate(
+            ['id' => $bookData['id']],
             [
-                'id' => $bookData['id'],
                 'title' => $bookData['title'],
                 'alternative_title' => $bookData['alternative_title'] ?? null,
                 'authors' => $bookData['authors'],
@@ -71,60 +64,46 @@ class BookRepository
                 'removed_from_catalog' => $bookData['removed_from_catalog'] ?? null,
             ]
         );
-
-        $book->save();
     }
 
-    public function getBookCoversByIdRange(int $min, int $max): array
+    public function getBookCoversByIdRange(int $firstBookId, int $lastBookId): array
     {
-        return Book::whereBetween('id', [$min, $max])
+        return Book::whereBetween('id', [$firstBookId, $lastBookId])
             ->orderBy('title', 'asc')
             ->get(['title', 'cover_image'])
             ->toArray();
     }
 
-    public function getBookDetailsById(int $id): ?Book
+    public function getBookDetailsById(int $bookId): ?Book
     {
-        return Book::where('id', $id)->first();
+        return Book::where('id', $bookId)->first();
     }
 
     public function downloadEpubs(): void
     {
-        $books = Book::get();
-
-        foreach ($books as $book) {
-            $epubUrl = $book->formats['application/epub+zip'] ?? null;
+        foreach (Book::get() as $book) {
+            $epubUrl = $book->formats[self::EPUB_FORMAT] ?? null;
 
             if (! $epubUrl) {
-                $this->logger->info('No EPUB for book', [
-                    'id' => $book->id,
-                    'title' => $book->title,
-                ]);
+                $this->logger->info('No EPUB for book', ['id' => $book->id, 'title' => $book->title]);
 
                 continue;
             }
 
-            $content = Http::get($epubUrl)->body();
+            Storage::put("epubs/{$book->id}.epub", Http::get($epubUrl)->body());
 
-            $filename = $book->id.'.epub';
-
-            Storage::put("epubs/{$filename}", $content);
-
-            $this->logger->info('Downloaded EPUB', [
-                'id' => $book->id,
-                'file' => $filename,
-            ]);
+            $this->logger->info('Downloaded EPUB', ['id' => $book->id]);
         }
     }
 
-    public function getEpubFile(int $id): File
+    public function getEpubFile(int $bookId): File
     {
-        $path = "epubs/{$id}.epub";
+        $epubPath = "epubs/{$bookId}.epub";
 
-        if (! Storage::exists($path)) {
-            abort(404, 'Epub file not found!');
+        if (! Storage::exists($epubPath)) {
+            abort(Response::HTTP_NOT_FOUND, 'Epub file not found!');
         }
 
-        return new File(Storage::path($path));
+        return new File(Storage::path($epubPath));
     }
 }

@@ -1,9 +1,9 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:frontend/features/authentication/services/auth_service.dart';
+import 'package:frontend/shared/common/messages.dart';
+import 'package:frontend/shared/utils/error_messages.dart';
 
 enum ProfileDialogType { email, password }
 
@@ -48,20 +48,21 @@ class ProfileDialogs {
                   oldEmail: oldEmailController.text,
                   newEmail: newEmailController.text,
                 );
-                if (!context.mounted) return;
+                if (!context.mounted) {
+                  return;
+                }
+
                 Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Email updated successfully')),
-                );
+                showMessage(context, 'Email updated successfully');
               } catch (error) {
-                final decoded = _decodeError(error);
+                final decoded = ErrorMessages.decode(error) ?? {};
                 setDialogState(() {
                   oldEmailError =
-                      _firstError(decoded, 'old_email') ??
-                      _firstError(decoded, 'email');
+                      ErrorMessages.firstFieldError(decoded, 'old_email') ??
+                      ErrorMessages.firstFieldError(decoded, 'email');
                   newEmailError =
-                      _firstError(decoded, 'new_email') ??
-                      _firstError(decoded, 'email');
+                      ErrorMessages.firstFieldError(decoded, 'new_email') ??
+                      ErrorMessages.firstFieldError(decoded, 'email');
                 });
               }
             }
@@ -131,19 +132,24 @@ class ProfileDialogs {
                   newPassword: newPasswordController.text,
                   newPasswordConfirmation: confirmationController.text,
                 );
-                if (!context.mounted) return;
+                if (!context.mounted) {
+                  return;
+                }
+
                 Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Password changed successfully'),
-                  ),
-                );
+                showMessage(context, 'Password changed successfully');
               } catch (error) {
-                final decoded = _decodeError(error);
+                final decoded = ErrorMessages.decode(error) ?? {};
                 setDialogState(() {
-                  oldPasswordError = _firstError(decoded, 'old_password');
-                  newPasswordError = _firstError(decoded, 'new_password');
-                  confirmationError = _firstError(
+                  oldPasswordError = ErrorMessages.firstFieldError(
+                    decoded,
+                    'old_password',
+                  );
+                  newPasswordError = ErrorMessages.firstFieldError(
+                    decoded,
+                    'new_password',
+                  );
+                  confirmationError = ErrorMessages.firstFieldError(
                     decoded,
                     'new_password_confirmation',
                   );
@@ -199,22 +205,5 @@ class ProfileDialogs {
         );
       },
     );
-  }
-
-  Map<String, dynamic> _decodeError(Object error) {
-    try {
-      return jsonDecode(error.toString().replaceFirst('Exception: ', ''))
-          as Map<String, dynamic>;
-    } catch (_) {
-      return {};
-    }
-  }
-
-  String? _firstError(Map<String, dynamic> decoded, String field) {
-    final errors = decoded['errors'];
-    if (errors is! Map) return null;
-    final fieldErrors = errors[field];
-    if (fieldErrors is! List || fieldErrors.isEmpty) return null;
-    return fieldErrors.first.toString();
   }
 }

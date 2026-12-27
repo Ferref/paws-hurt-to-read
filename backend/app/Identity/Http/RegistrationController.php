@@ -5,21 +5,26 @@ declare(strict_types=1);
 namespace App\Identity\Http;
 
 use App\Http\Controllers\Controller;
+use App\Identity\Application\AuthenticatedUserPayload;
 use App\Identity\Application\TokenService;
 use App\Identity\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
+use MongoDB\BSON\ObjectId;
 
 class RegistrationController extends Controller
 {
+    public function __construct(private TokenService $tokenService) {}
+
     public function resetPassword(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string'],
             'email' => ['required', 'email'],
-            'password' => ['required', 'string', 'min:8', 'max:20'],
+            'password' => IdentityRules::password(),
             'password_confirmation' => ['required', 'same:password'],
         ]);
 
@@ -41,70 +46,57 @@ class RegistrationController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        try {
-            $validated = $request->validate([
-                'name' => 'required|string|min:3|max:20|unique:users',
-                'email' => 'required|string|email|regex:/^[A-Za-z0-9.]+@[A-Za-z0-9]+[.][A-Za-z0-9.]+$/|max:255|unique:users',
-                'password' => 'required|string|min:8|max:20',
-                'password_confirmation' => 'required|string|min:8|max:20|same:password',
-            ]);
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            return response()->json(['errors' => $e->errors()], 422);
-        }
+        $validated = $request->validate([
+            'name' => IdentityRules::name().'|unique:users',
+            'email' => IdentityRules::email().'|unique:users',
+            'password' => IdentityRules::password(),
+            'password_confirmation' => IdentityRules::password().'|same:password',
+        ]);
 
         $user = new User;
+        $user->_id = (string) new ObjectId;
         $user->name = $validated['name'];
         $user->email = $validated['email'];
         $user->password = bcrypt($validated['password']);
         $user->save();
 
-        $tokens = app(TokenService::class)->issueForUser($user);
+        $tokens = $this->tokenService->issueForUser($user);
 
-        return response()->json([
-            'message' => 'User registered successfully',
-            'access_token' => $tokens['access_token'],
-            'refresh_token' => $tokens['refresh_token'],
-            'id' => (string) $user->_id,
-            'name' => $user->name,
-            'email' => $user->email,
-        ], 201);
+        return response()->json(
+            AuthenticatedUserPayload::make($user, $tokens, 'User registered successfully'),
+            Response::HTTP_CREATED
+        );
     }
 
     public function updateEmail(Request $request): JsonResponse
     {
         $user = $request->user();
 
-        try {
-            $validated = $request->validate([
-                'old_email' => ['required', 'email'],
-                'new_email' => ['required', 'email'],
-            ]);
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            return response()->json([
-                'errors' => $e->errors(),
-            ], 422);
-        }
+        $validated = $request->validate([
+            'old_email' => ['required', 'email'],
+            'new_email' => ['required', 'email'],
+        ]);
 
         if ($validated['old_email'] === $validated['new_email']) {
             return response()->json([
                 'message' => 'Old email is the same as new email',
-            ], 400);
+            ], Response::HTTP_BAD_REQUEST);
         }
 
         if ($user->email !== $validated['old_email']) {
             return response()->json([
                 'message' => 'Old email does not match',
-            ], 400);
+            ], Response::HTTP_BAD_REQUEST);
         }
 
-        if (
-            User::where('email', $validated['new_email'])
-                ->where('_id', '!=', $user->_id)
-                ->exists()
-        ) {
+        $emailInUse = User::where('email', $validated['new_email'])
+            ->where('_id', '!=', $user->getKey())
+            ->exists();
+
+        if ($emailInUse) {
             return response()->json([
                 'message' => 'Email already in use',
-            ], 409);
+            ], Response::HTTP_CONFLICT);
         }
 
         $user->email = $validated['new_email'];
@@ -113,31 +105,25 @@ class RegistrationController extends Controller
         return response()->json([
             'message' => 'Email updated successfully',
             'email' => $user->email,
-        ], 200);
+        ], Response::HTTP_OK);
     }
 
-    public function updatePassword(Request $request, TokenService $tokenService): JsonResponse
+    public function updatePassword(Request $request): JsonResponse
     {
         $user = $request->user();
 
-        try {
-            $validated = $request->validate([
-                'old_password' => 'required',
-                'new_password' => 'required|string|min:8|max:20',
-                'new_password_confirmation' => 'required|string|min:8|max:20|same:new_password',
-            ]);
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            return response()->json([
-                'errors' => $e->errors(),
-            ], 422);
-        }
+        $validated = $request->validate([
+            'old_password' => 'required',
+            'new_password' => IdentityRules::password(),
+            'new_password_confirmation' => IdentityRules::password().'|same:new_password',
+        ]);
 
         if (! Hash::check($validated['old_password'], $user->password)) {
             return response()->json([
                 'errors' => [
                     'old_password' => 'Please provide the correct credentials',
                 ],
-            ], 401);
+            ], Response::HTTP_UNAUTHORIZED);
         }
 
         if (Hash::check($validated['new_password'], $user->password)) {
@@ -145,18 +131,18 @@ class RegistrationController extends Controller
                 'errors' => [
                     'new_password' => ['New password must be different from the old password'],
                 ],
-            ], 400);
+            ], Response::HTTP_BAD_REQUEST);
         }
 
         $user->password = Hash::make($validated['new_password']);
         $user->save();
 
-        $tokens = $tokenService->rotateTokensForUser($user);
+        $tokens = $this->tokenService->rotateTokensForUser($user);
 
         return response()->json([
             'message' => 'Password updated successfully',
             'access_token' => $tokens['access_token'],
             'refresh_token' => $tokens['refresh_token'],
-        ], 200);
+        ], Response::HTTP_OK);
     }
 }

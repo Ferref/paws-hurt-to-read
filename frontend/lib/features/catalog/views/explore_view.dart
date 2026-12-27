@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:frontend/shared/common/book_grid.dart';
 import 'package:frontend/shared/common/search_bar_widget.dart';
 import 'package:frontend/features/catalog/models/book.dart';
 import 'package:frontend/features/catalog/views/book_details_view.dart';
 import 'package:frontend/features/catalog/viewmodels/explore_view_model.dart';
+
+const double _loadNextThreshold = 300;
 
 class ExploreView extends StatefulWidget {
   final ExploreViewModel vm;
@@ -24,12 +27,7 @@ class _ExploreViewState extends State<ExploreView>
   void initState() {
     super.initState();
     widget.vm.ensureLoaded();
-    _scroll = ScrollController()
-      ..addListener(() {
-        if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 300) {
-          widget.vm.loadNext();
-        }
-      });
+    _scroll = ScrollController()..addListener(_loadNextNearBottom);
   }
 
   @override
@@ -38,7 +36,24 @@ class _ExploreViewState extends State<ExploreView>
     super.dispose();
   }
 
-  Widget _buildGrid(List<Book> books) {
+  @override
+  bool get wantKeepAlive => true;
+
+  void _loadNextNearBottom() {
+    final position = _scroll.position;
+    if (position.pixels >= position.maxScrollExtent - _loadNextThreshold) {
+      widget.vm.loadNext();
+    }
+  }
+
+  void _openDetails(Book book) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => BookDetailsView(bookId: book.id)),
+    );
+  }
+
+  Widget _buildBooks(List<Book> books) {
     return Scaffold(
       backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
       body: Column(
@@ -51,64 +66,10 @@ class _ExploreViewState extends State<ExploreView>
           Expanded(
             child: RefreshIndicator(
               onRefresh: widget.vm.refresh,
-              child: GridView.builder(
+              child: BookGrid(
                 controller: _scroll,
-                padding: const EdgeInsets.all(12.0),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                  childAspectRatio: 0.65,
-                ),
-                itemCount: books.length,
-                itemBuilder: (context, index) {
-                  final book = books[index];
-                  final cover = book.coverImage;
-
-                  return InkWell(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => BookDetailsView(bookId: book.id),
-                        ),
-                      );
-                    },
-                    child: Card(
-                      elevation: 2,
-                      clipBehavior: Clip.hardEdge,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            child: cover?.isNotEmpty == true
-                                ? Image.network(cover!, fit: BoxFit.cover)
-                                : const Center(
-                                    child: Icon(Icons.book, size: 48),
-                                  ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.all(8.0),
-                            child: SizedBox(
-                              height: 42,
-                              child: Center(
-                                child: Text(
-                                  book.title,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.lato(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
+                books: books,
+                onBookTap: _openDetails,
               ),
             ),
           ),
@@ -116,9 +77,6 @@ class _ExploreViewState extends State<ExploreView>
       ),
     );
   }
-
-  @override
-  bool get wantKeepAlive => true;
 
   @override
   Widget build(BuildContext context) {
@@ -152,7 +110,7 @@ class _ExploreViewState extends State<ExploreView>
           );
         }
 
-        return _buildGrid(visibleBooks);
+        return _buildBooks(visibleBooks);
       },
     );
   }

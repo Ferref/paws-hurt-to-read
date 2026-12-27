@@ -20,8 +20,6 @@ class ExploreViewModel extends ChangeNotifier {
   String? get error => _error;
   bool get showBooks => _showBooks;
 
-  void hideBooks() => setShowBooks(false);
-
   void setShowBooks(bool value) {
     if (_showBooks != value) {
       _showBooks = value;
@@ -49,8 +47,8 @@ class ExploreViewModel extends ChangeNotifier {
 
       _books.addAll(fetched);
       _page++;
-    } catch (e) {
-      _error = e.toString();
+    } catch (loadError) {
+      _error = loadError.toString();
       _hasMore = false;
     } finally {
       _loading = false;

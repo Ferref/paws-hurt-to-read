@@ -4,6 +4,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:frontend/features/authentication/models/user.dart';
 import 'package:frontend/features/authentication/services/api_http_method.dart';
 import 'package:frontend/shared/config/api_routes.dart';
+import 'package:frontend/shared/config/http_status_codes.dart';
+import 'package:frontend/shared/config/storage_keys.dart';
 import 'package:http/http.dart' as http;
 
 class AuthenticatedApiClient {
@@ -30,7 +32,7 @@ class AuthenticatedApiClient {
     };
     var response = await _sendRequest(method, uri, headers, body);
 
-    if (response.statusCode != 401) {
+    if (response.statusCode != HttpStatusCode.unauthorized) {
       return response;
     }
 
@@ -44,7 +46,7 @@ class AuthenticatedApiClient {
     headers['Authorization'] = 'Bearer ${refreshedUser.accessToken}';
     response = await _sendRequest(method, uri, headers, body);
 
-    if (response.statusCode == 401) {
+    if (response.statusCode == HttpStatusCode.unauthorized) {
       throw Exception('Session expired');
     }
 
@@ -52,7 +54,7 @@ class AuthenticatedApiClient {
   }
 
   Future<void> refreshAccessToken() async {
-    final refreshToken = await storage.read(key: 'refresh_token');
+    final refreshToken = await storage.read(key: StorageKeys.refreshToken);
     if (refreshToken == null) {
       throw Exception('Not authenticated');
     }
@@ -65,15 +67,15 @@ class AuthenticatedApiClient {
       },
     );
 
-    if (response.statusCode != 200) {
-      await storage.delete(key: 'refresh_token');
+    if (response.statusCode != HttpStatusCode.ok) {
+      await storage.delete(key: StorageKeys.refreshToken);
       throw Exception('Session expired');
     }
 
     final decoded = jsonDecode(response.body) as Map<String, dynamic>;
     user?.accessToken = decoded['access_token'].toString();
     await storage.write(
-      key: 'refresh_token',
+      key: StorageKeys.refreshToken,
       value: decoded['refresh_token'].toString(),
     );
   }

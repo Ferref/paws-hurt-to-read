@@ -3,15 +3,11 @@ import 'package:flutter/material.dart';
 class StatsWidget extends StatelessWidget {
   const StatsWidget({
     super.key,
-    required this.context,
-    required this.theme,
     required this.ownedBooks,
     required this.downloadedBooks,
     required this.readBooks,
   });
 
-  final BuildContext context;
-  final ThemeData theme;
   final int ownedBooks;
   final int downloadedBooks;
   final int readBooks;
@@ -23,7 +19,7 @@ class StatsWidget extends StatelessWidget {
       child: Text(
         'Owned books: $ownedBooks \nDownloaded books: $downloadedBooks \nRead books: $readBooks',
         textAlign: TextAlign.center,
-        style: theme.textTheme.titleMedium?.copyWith(
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(
           color: Theme.of(context).appBarTheme.foregroundColor,
         ),
       ),

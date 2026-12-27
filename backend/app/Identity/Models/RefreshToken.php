@@ -15,6 +15,5 @@ class RefreshToken extends Model
         'token',
         'expires_at',
         'revoked_at',
-        'device',
     ];
 }

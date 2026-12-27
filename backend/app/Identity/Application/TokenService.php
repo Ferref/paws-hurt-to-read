@@ -7,6 +7,7 @@ namespace App\Identity\Application;
 use App\Identity\Models\RefreshToken;
 use App\Identity\Models\User;
 use DateTimeImmutable;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Lcobucci\JWT\Builder;
@@ -16,20 +17,23 @@ use Lcobucci\JWT\Signer\Key\InMemory;
 
 class TokenService
 {
+    private const REFRESH_TOKEN_LENGTH = 64;
+
+    private const ACCESS_TOKEN_LIFETIME = '+45 minutes';
+
+    private const REFRESH_TOKEN_LIFETIME = '+1 month';
+
     public function issueForUser(User $user): array
     {
-        return $this->issueTokens((string) $user->_id);
+        return $this->issueTokens((string) $user->getKey());
     }
 
     public function refresh(string $plainRefreshToken): array
     {
-        $refreshToken = RefreshToken::whereNull('revoked_at')
-            ->where('expires_at', '>', now())
-            ->get()
-            ->first(fn ($t) => Hash::check($plainRefreshToken, $t->token));
+        $refreshToken = $this->findActiveRefreshToken($plainRefreshToken);
 
         if (! $refreshToken) {
-            abort(401);
+            abort(Response::HTTP_UNAUTHORIZED);
         }
 
         $refreshToken->update([
@@ -39,25 +43,37 @@ class TokenService
         return $this->issueTokens((string) $refreshToken->user_id);
     }
 
+    public function revoke(string $plainRefreshToken): void
+    {
+        $this->findActiveRefreshToken($plainRefreshToken)?->update([
+            'revoked_at' => now(),
+        ]);
+    }
+
+    private function findActiveRefreshToken(string $plainRefreshToken): ?RefreshToken
+    {
+        return RefreshToken::whereNull('revoked_at')
+            ->where('expires_at', '>', now())
+            ->get()
+            ->first(fn ($token) => Hash::check($plainRefreshToken, $token->token));
+    }
+
     private function issueTokens(string $userId): array
     {
-        $plainRefreshToken = $this->createRefreshToken($userId);
-        $accessToken = $this->createAccessToken($userId);
-
         return [
-            'access_token' => $accessToken,
-            'refresh_token' => $plainRefreshToken,
+            'access_token' => $this->createAccessToken($userId),
+            'refresh_token' => $this->createRefreshToken($userId),
         ];
     }
 
     private function createRefreshToken(string $userId): string
     {
-        $plainRefreshToken = Str::random(64);
+        $plainRefreshToken = Str::random(self::REFRESH_TOKEN_LENGTH);
 
         RefreshToken::create([
             'user_id' => $userId,
             'token' => Hash::make($plainRefreshToken),
-            'expires_at' => now()->addMonth(),
+            'expires_at' => now()->modify(self::REFRESH_TOKEN_LIFETIME),
         ]);
 
         return $plainRefreshToken;
@@ -72,7 +88,7 @@ class TokenService
                 ->issuedBy(config('app.url'))
                 ->relatedTo($userId)
                 ->issuedAt($now)
-                ->expiresAt($now->modify('+45 minutes'))
+                ->expiresAt($now->modify(self::ACCESS_TOKEN_LIFETIME))
         )->toString();
     }
 
@@ -87,7 +103,7 @@ class TokenService
 
     public function rotateTokensForUser(User $user): array
     {
-        $this->revokeAllForUser((string) $user->_id);
+        $this->revokeAllForUser((string) $user->getKey());
 
         return $this->issueForUser($user);
     }

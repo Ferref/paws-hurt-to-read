@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:frontend/features/catalog/models/book_details.dart';
 import 'package:frontend/features/catalog/services/book_service.dart';
 import 'package:frontend/features/authentication/services/auth_service.dart';
+import 'package:frontend/shared/utils/error_messages.dart';
 
 class BookDetailsViewModel extends ChangeNotifier {
   final BookService _bookService;
@@ -18,36 +19,40 @@ class BookDetailsViewModel extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
-  Future<void> fetchBookDetails(String bookId) async {
-    _isLoading = true;
-    _errorMessage = null;
-    notifyListeners();
+  Future<void> fetchBookDetails(int bookId) async {
+    _startLoading();
 
     try {
-      final details = await _bookService.fetchBookDetails(bookId);
-      _bookDetails = details;
-    } catch (e) {
-      _errorMessage = e.toString();
+      _bookDetails = await _bookService.fetchBookDetails(bookId);
+    } catch (fetchError) {
+      _errorMessage = ErrorMessages.text(fetchError);
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      _finishLoading();
     }
   }
 
   Future<bool> storeBook(int bookId) async {
-    _isLoading = true;
-    _errorMessage = null;
-    notifyListeners();
+    _startLoading();
 
     try {
       await _authService.storeBook(bookId: bookId);
       return true;
-    } catch (e) {
-      _errorMessage = e.toString();
+    } catch (storeError) {
+      _errorMessage = ErrorMessages.text(storeError);
       return false;
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      _finishLoading();
     }
+  }
+
+  void _startLoading() {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+  }
+
+  void _finishLoading() {
+    _isLoading = false;
+    notifyListeners();
   }
 }

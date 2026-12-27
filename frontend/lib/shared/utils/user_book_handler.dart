@@ -3,29 +3,26 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_epub_viewer/flutter_epub_viewer.dart';
 
-class UserBookHandler {
-  final EpubController epubController = EpubController();
+import 'package:frontend/shared/config/device_paths.dart';
 
-  Future<bool> isBookOnDevice(int bookId) async {
-    final file = File('/storage/emulated/0/Download/epubs/$bookId.epub');
-    return file.exists();
+class UserBookHandler {
+  final EpubController _epubController = EpubController();
+
+  Future<bool> isBookOnDevice(int bookId) {
+    return File(DevicePaths.epubFile(bookId)).exists();
   }
 
-  Future<bool> deleteBookFromDevice(int bookId) async {
-    final filePath = '/storage/emulated/0/Download/epubs/$bookId.epub';
-    final file = File(filePath);
+  Future<void> deleteBookFromDevice(int bookId) async {
+    final file = File(DevicePaths.epubFile(bookId));
 
     if (!await file.exists()) {
-      throw Exception("File not on device");
+      throw Exception('File not on device');
     }
 
     await file.delete();
-    return true;
   }
 
   void openBook(BuildContext context, int bookId) {
-    final filePath = '/storage/emulated/0/Download/epubs/$bookId.epub';
-
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -37,8 +34,8 @@ class UserBookHandler {
           ),
           body: EpubViewer(
             displaySettings: EpubDisplaySettings(theme: EpubTheme.dark()),
-            epubController: epubController,
-            epubSource: EpubSource.fromFile(File(filePath)),
+            epubController: _epubController,
+            epubSource: EpubSource.fromFile(File(DevicePaths.epubFile(bookId))),
           ),
         ),
       ),

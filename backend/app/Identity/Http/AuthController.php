@@ -3,22 +3,25 @@
 namespace App\Identity\Http;
 
 use App\Http\Controllers\Controller;
+use App\Identity\Application\AuthenticatedUserPayload;
 use App\Identity\Application\TokenService;
-use App\Identity\Models\RefreshToken;
 use App\Identity\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
+    public function __construct(private TokenService $tokenService) {}
+
     public function store(Request $request): JsonResponse
     {
         try {
             $validated = $request->validate([
-                'name' => 'required|string|min:3|max:20|exists:users,name',
-                'password' => 'required|string|min:8|max:20',
+                'name' => IdentityRules::name().'|exists:users,name',
+                'password' => IdentityRules::password(),
             ]);
 
             $user = User::where('name', $validated['name'])->first();
@@ -28,20 +31,19 @@ class AuthController extends Controller
                     'message' => ['The provided credentials are incorrect.'],
                 ]);
             }
-        } catch (ValidationException $e) {
-            return response()->json(['errors' => $e->errors()], 401);
+        } catch (ValidationException $validationException) {
+            return response()->json(
+                ['errors' => $validationException->errors()],
+                Response::HTTP_UNAUTHORIZED
+            );
         }
 
-        $tokens = app(TokenService::class)->issueForUser($user);
+        $tokens = $this->tokenService->issueForUser($user);
 
-        return response()->json([
-            'message' => 'User logged in successfully',
-            'access_token' => $tokens['access_token'],
-            'refresh_token' => $tokens['refresh_token'],
-            'id' => (string) $user->_id,
-            'name' => $user->name,
-            'email' => $user->email,
-        ], 201);
+        return response()->json(
+            AuthenticatedUserPayload::make($user, $tokens, 'User logged in successfully'),
+            Response::HTTP_CREATED
+        );
     }
 
     public function destroy(Request $request): JsonResponse
@@ -49,14 +51,8 @@ class AuthController extends Controller
         $plainRefreshToken = $request->header('X-Refresh-Token')
             ?? $request->string('refresh_token')->toString();
 
-        $refreshToken = RefreshToken::whereNull('revoked_at')
-            ->get()
-            ->first(fn ($t) => Hash::check($plainRefreshToken, $t->token));
+        $this->tokenService->revoke($plainRefreshToken);
 
-        if ($refreshToken) {
-            $refreshToken->update(['revoked_at' => now()]);
-        }
-
-        return response()->json(['message' => 'Logged out'], 200);
+        return response()->json(['message' => 'Logged out'], Response::HTTP_OK);
     }
 }

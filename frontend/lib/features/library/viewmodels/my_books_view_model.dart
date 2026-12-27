@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
+
 import 'package:frontend/main.dart';
 
 import 'package:frontend/features/authentication/services/auth_service.dart';
-
-import 'package:frontend/features/library/models/user_book.dart';
+import 'package:frontend/features/catalog/models/book.dart';
 
 class MyBooksViewModel extends ChangeNotifier {
-  List<UserBook> books = [];
+  final AuthService _authService = getIt<AuthService>();
+
+  List<Book> books = [];
   bool isLoading = false;
   Object? error;
-  final AuthService _authService = getIt<AuthService>();
 
   Future<void> loadBooks() async {
     isLoading = true;
@@ -17,9 +18,9 @@ class MyBooksViewModel extends ChangeNotifier {
     notifyListeners();
 
     try {
-      books = (await _authService.getBooks());
-    } catch (e) {
-      error = e;
+      books = await _authService.getBooks();
+    } catch (loadError) {
+      error = loadError;
     } finally {
       isLoading = false;
       notifyListeners();

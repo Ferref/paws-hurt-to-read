@@ -7,17 +7,32 @@ namespace App\Library\Http;
 use App\Catalog\Models\Book;
 use App\Http\Controllers\Controller;
 use App\Identity\Models\User;
+use App\Library\Application\ReadingProgressBuilder;
 use App\Library\Models\UserBook;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\Response;
 
 class UserBookController extends Controller
 {
+    use ChecksOwnership;
+
+    private const MAX_EPUB_SIZE_KILOBYTES = 51200;
+
+    private const MIN_UPLOADED_BOOK_ID = 100000000;
+
+    private const MAX_UPLOADED_BOOK_ID = 2147483647;
+
+    private const EPUB_FORMAT = 'application/epub+zip';
+
+    private const EPUB_DIRECTORY = 'epubs';
+
+    private const EPUB_DISK = 'local';
+
     public function index(User $user): JsonResponse
     {
-        if ((string) Auth::user()->_id !== (string) $user->_id) {
-            return response()->json(['message' => 'Forbidden'], 403);
+        if (! $this->isOwner($user)) {
+            return $this->forbidden();
         }
 
         $user->load('userBooks.book');
@@ -25,70 +40,67 @@ class UserBookController extends Controller
         return response()->json([
             'success' => true,
             'data' => $user,
-        ], 200);
+        ], Response::HTTP_OK);
     }
 
     public function store(User $user, Book $book): JsonResponse
     {
-        if ((string) Auth::user()->_id !== (string) $user->_id) {
-            return response()->json(['message' => 'Forbidden'], 403);
+        if (! $this->isOwner($user)) {
+            return $this->forbidden();
         }
 
-        $exists = UserBook::where('user_id', (string) $user->_id)
-            ->where('book_id', (string) $book->_id)
-            ->exists();
-
-        if ($exists) {
-            return response()->json(['message' => 'Book already added for this user'], 409);
+        if ($this->findUserBook($user, $book)) {
+            return response()->json(
+                ['message' => 'Book already added for this user'],
+                Response::HTTP_CONFLICT
+            );
         }
 
-        $userBook = UserBook::firstOrCreate([
-            'user_id' => (string) $user->_id,
-            'book_id' => (string) $book->_id,
+        $userBook = UserBook::create([
+            'user_id' => (string) $user->getKey(),
+            'book_id' => (string) $book->getKey(),
             'cfi' => null,
         ]);
 
         return response()->json([
             'success' => true,
             'data' => $userBook,
-            'book_id' => $bookId,
-        ], 201);
+        ], Response::HTTP_CREATED);
     }
 
     public function upload(Request $request, User $user): JsonResponse
     {
-        if ((string) Auth::user()->_id !== (string) $user->_id) {
-            return response()->json(['message' => 'Forbidden'], 403);
+        if (! $this->isOwner($user)) {
+            return $this->forbidden();
         }
 
         $validated = $request->validate([
             'epub' => [
                 'required',
                 'file',
-                'mimetypes:application/epub+zip,application/zip',
-                'max:51200',
+                'mimetypes:'.self::EPUB_FORMAT.',application/zip',
+                'max:'.self::MAX_EPUB_SIZE_KILOBYTES,
             ],
         ]);
 
-        $bookId = random_int(100000000, 2147483647);
-        $title = pathinfo($validated['epub']->getClientOriginalName(), PATHINFO_FILENAME);
+        $epubFile = $validated['epub'];
+        $bookId = random_int(self::MIN_UPLOADED_BOOK_ID, self::MAX_UPLOADED_BOOK_ID);
 
         $book = Book::create([
             'id' => $bookId,
-            'title' => $title,
+            'title' => pathinfo($epubFile->getClientOriginalName(), PATHINFO_FILENAME),
             'authors' => [],
             'subjects' => [],
             'bookshelves' => [],
-            'formats' => ['application/epub+zip' => 'uploaded'],
+            'formats' => [self::EPUB_FORMAT => 'uploaded'],
             'cover_image' => null,
         ]);
 
-        $path = "epubs/{$bookId}.epub";
-        $validated['epub']->storeAs('epubs', "{$bookId}.epub", 'local');
+        $epubFile->storeAs(self::EPUB_DIRECTORY, "{$bookId}.epub", self::EPUB_DISK);
 
         $userBook = UserBook::create([
-            'user_id' => (string) $user->_id,
-            'book_id' => (string) $book->_id,
+            'user_id' => (string) $user->getKey(),
+            'book_id' => (string) $book->getKey(),
             'cfi' => null,
             'downloaded' => true,
             'read_count' => 0,
@@ -97,13 +109,14 @@ class UserBookController extends Controller
         return response()->json([
             'success' => true,
             'data' => $userBook,
-        ], 201);
+            'book_id' => $bookId,
+        ], Response::HTTP_CREATED);
     }
 
     public function updateProgress(Request $request, User $user, Book $book): JsonResponse
     {
-        if ((string) Auth::user()->_id !== (string) $user->_id) {
-            return response()->json(['message' => 'Forbidden'], 403);
+        if (! $this->isOwner($user)) {
+            return $this->forbidden();
         }
 
         $validated = $request->validate([
@@ -112,43 +125,34 @@ class UserBookController extends Controller
             'read_count' => ['sometimes', 'integer', 'min:0'],
         ]);
 
-        $userBook = UserBook::where('user_id', (string) $user->_id)
-            ->where('book_id', (string) $book->_id)
-            ->first();
+        $userBook = $this->findUserBook($user, $book);
 
         if (! $userBook) {
-            return response()->json(['message' => 'Book not found for user'], 404);
+            return $this->bookNotFoundForUser();
         }
 
-        if (array_key_exists('cfi', $validated)) {
-            $userBook->cfi = $validated['cfi'];
-        }
-        if (array_key_exists('downloaded', $validated)) {
-            $userBook->downloaded = $validated['downloaded'];
-        }
-        if (array_key_exists('read_count', $validated)) {
-            $userBook->read_count = ($userBook->read_count ?? 0) + $validated['read_count'];
-        }
-        $userBook->save();
+        $updatedUserBook = ReadingProgressBuilder::for($userBook)
+            ->cfi($validated)
+            ->downloaded($validated)
+            ->readCount($validated)
+            ->build();
 
         return response()->json([
             'success' => true,
-            'data' => $userBook,
+            'data' => $updatedUserBook,
         ]);
     }
 
     public function destroy(User $user, Book $book): JsonResponse
     {
-        if ((string) Auth::user()->_id !== (string) $user->_id) {
-            return response()->json(['message' => 'Forbidden'], 403);
+        if (! $this->isOwner($user)) {
+            return $this->forbidden();
         }
 
-        $userBook = UserBook::where('user_id', $user->_id)
-            ->where('book_id', $book->_id)
-            ->first();
+        $userBook = $this->findUserBook($user, $book);
 
         if (! $userBook) {
-            return response()->json(['message' => 'Book not found for user'], 404);
+            return $this->bookNotFoundForUser();
         }
 
         $userBook->delete();
@@ -156,6 +160,18 @@ class UserBookController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Book deleted',
-        ], 200);
+        ], Response::HTTP_OK);
+    }
+
+    private function findUserBook(User $user, Book $book): ?UserBook
+    {
+        return UserBook::where('user_id', (string) $user->getKey())
+            ->where('book_id', (string) $book->getKey())
+            ->first();
+    }
+
+    private function bookNotFoundForUser(): JsonResponse
+    {
+        return response()->json(['message' => 'Book not found for user'], Response::HTTP_NOT_FOUND);
     }
 }

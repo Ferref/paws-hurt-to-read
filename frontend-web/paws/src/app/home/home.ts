@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { Background } from '../background/background';
 import { Tales } from '../components/tales/tales';
 import { Cat } from '../components/cat/cat';
@@ -9,6 +9,4 @@ import { Cat } from '../components/cat/cat';
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
-export class Home {
-  title = signal("Welcome fellow reader. Read some interesting tales below");
-}
+export class Home {}

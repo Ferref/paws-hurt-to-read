@@ -3,7 +3,6 @@
 namespace App\Library\Models;
 
 use App\Catalog\Models\Book;
-use App\Identity\Models\User;
 use MongoDB\Laravel\Eloquent\Model;
 
 class UserBook extends Model
@@ -19,11 +18,6 @@ class UserBook extends Model
         'downloaded',
         'read_count',
     ];
-
-    public function user()
-    {
-        return $this->belongsTo(User::class, 'user_id', '_id');
-    }
 
     public function book()
     {

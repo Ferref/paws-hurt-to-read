@@ -5,35 +5,33 @@ namespace App\Catalog\Http;
 use App\Catalog\Infrastructure\BookRepository;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Response;
 
 class BookController extends Controller
 {
-    private BookRepository $bookRepository;
+    private const RANGE_SEPARATOR = '-';
 
-    public function __construct()
-    {
-        $this->bookRepository = app(BookRepository::class);
-    }
+    private const RANGE_BOUNDARY_COUNT = 2;
+
+    public function __construct(private BookRepository $bookRepository) {}
 
     public function show(int $id): JsonResponse
     {
-        $book = $this->bookRepository->getBookDetailsById($id);
-
-        return response()->json($book);
+        return response()->json($this->bookRepository->getBookDetailsById($id));
     }
 
     public function index(string $range): JsonResponse
     {
-        $ids = explode('-', $range);
-        if (count($ids) !== 2) {
-            return response()->json(['message' => 'Invalid book range'], 422);
+        $rangeBoundaries = explode(self::RANGE_SEPARATOR, $range);
+
+        if (count($rangeBoundaries) !== self::RANGE_BOUNDARY_COUNT) {
+            return response()->json(['message' => 'Invalid book range'], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        $min = (int) $ids[0];
-        $max = (int) $ids[1];
+        [$firstBookId, $lastBookId] = array_map('intval', $rangeBoundaries);
 
-        $books = $this->bookRepository->getBookCoversByIdRange($min, $max);
-
-        return response()->json($books);
+        return response()->json(
+            $this->bookRepository->getBookCoversByIdRange($firstBookId, $lastBookId)
+        );
     }
 }

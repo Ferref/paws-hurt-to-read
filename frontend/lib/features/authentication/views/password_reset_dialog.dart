@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:frontend/features/authentication/services/auth_service.dart';
+import 'package:frontend/shared/common/messages.dart';
 
 class PasswordResetDialog {
   const PasswordResetDialog();
@@ -25,17 +26,20 @@ class PasswordResetDialog {
               password: passwordController.text,
               passwordConfirmation: confirmationController.text,
             );
-            if (!dialogContext.mounted) return;
+            if (!dialogContext.mounted) {
+              return;
+            }
             Navigator.pop(dialogContext);
-            if (!context.mounted) return;
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Password reset successfully')),
-            );
+
+            if (!context.mounted) {
+              return;
+            }
+            showMessage(context, 'Password reset successfully');
           } catch (error) {
-            if (!dialogContext.mounted) return;
-            ScaffoldMessenger.of(
-              dialogContext,
-            ).showSnackBar(SnackBar(content: Text(error.toString())));
+            if (!dialogContext.mounted) {
+              return;
+            }
+            showMessage(dialogContext, error.toString());
           }
         }
 

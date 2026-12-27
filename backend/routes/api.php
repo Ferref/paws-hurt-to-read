@@ -13,22 +13,23 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('/auth/register', [RegistrationController::class, 'store']);
 Route::post('/auth/password/reset', [RegistrationController::class, 'resetPassword']);
-Route::middleware('jwt')->patch('/auth/users/{user}/email', [RegistrationController::class, 'updateEmail']);
-Route::middleware('jwt')->patch('/auth/users/{user}/password', [RegistrationController::class, 'updatePassword']);
-
 Route::post('/auth/login', [AuthController::class, 'store']);
-
 Route::post('/auth/logout', [AuthController::class, 'destroy']);
-Route::middleware('jwt')->post('/auth/refresh', [TokenController::class, 'refresh']);
+Route::post('/auth/refresh', [TokenController::class, 'refresh']);
 
-Route::middleware('jwt')->get('/users/{user}/books', [UserBookController::class, 'index']);
-Route::middleware('jwt')->post('/users/{user}/books/{book}', [UserBookController::class, 'store']);
-Route::middleware('jwt')->post('/users/{user}/uploaded-books', [UserBookController::class, 'upload']);
-Route::middleware('jwt')->delete('/users/{user}/books/{book}', [UserBookController::class, 'destroy']);
-Route::middleware('jwt')->patch('/users/{user}/books/{book}/progress', [UserBookController::class, 'updateProgress']);
-Route::middleware('jwt')->get('/users/{user}/reading-analysis', [ReadingAnalysisController::class, 'show']);
+Route::middleware('jwt')->group(function () {
+    Route::patch('/auth/users/{user}/email', [RegistrationController::class, 'updateEmail']);
+    Route::patch('/auth/users/{user}/password', [RegistrationController::class, 'updatePassword']);
 
-Route::middleware('jwt')->get('/books/{id}', [BookController::class, 'show']);
-Route::middleware('jwt')->get('/books/range/{range}', [BookController::class, 'index']);
+    Route::get('/users/{user}/books', [UserBookController::class, 'index']);
+    Route::post('/users/{user}/books/{book}', [UserBookController::class, 'store']);
+    Route::post('/users/{user}/uploaded-books', [UserBookController::class, 'upload']);
+    Route::delete('/users/{user}/books/{book}', [UserBookController::class, 'destroy']);
+    Route::patch('/users/{user}/books/{book}/progress', [UserBookController::class, 'updateProgress']);
+    Route::get('/users/{user}/reading-analysis', [ReadingAnalysisController::class, 'show']);
 
-Route::middleware('jwt')->get('/epubs/{id}', [EpubController::class, 'show']);
+    Route::get('/books/{id}', [BookController::class, 'show']);
+    Route::get('/books/range/{range}', [BookController::class, 'index']);
+
+    Route::get('/epubs/{id}', [EpubController::class, 'show']);
+});

@@ -5,12 +5,10 @@ import 'package:fl_chart/fl_chart.dart';
 class RadarChartWidget extends StatelessWidget {
   const RadarChartWidget({
     super.key,
-    required this.context,
     required this.categories,
     required this.categoryValues,
   });
 
-  final BuildContext context;
   final List<String> categories;
   final List<double> categoryValues;
 
@@ -46,7 +44,9 @@ class RadarChartWidget extends StatelessWidget {
                     borderColor: Colors.white,
                     entryRadius: 4,
                     dataEntries: categoryValues
-                        .map((v) => RadarEntry(value: v))
+                        .map(
+                          (categoryValue) => RadarEntry(value: categoryValue),
+                        )
                         .toList(),
                   ),
                 ],

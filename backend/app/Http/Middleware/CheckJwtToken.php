@@ -27,7 +27,7 @@ class CheckJwtToken
         $tokenString = $request->bearerToken();
 
         if ($tokenString === null) {
-            return response()->json(['error' => 'Missing token'], 401);
+            return response()->json(['error' => 'Missing token'], Response::HTTP_UNAUTHORIZED);
         }
 
         try {
@@ -40,19 +40,17 @@ class CheckJwtToken
                 new LooseValidAt(SystemClock::fromUTC())
             );
 
-            $userId = (string) $token->claims()->get('sub');
-
-            $user = User::find($userId);
+            $user = User::find((string) $token->claims()->get('sub'));
 
             if ($user === null) {
-                return response()->json(['error' => 'User not found'], 401);
+                return response()->json(['error' => 'User not found'], Response::HTTP_UNAUTHORIZED);
             }
 
             Auth::setUser($user);
 
             return $next($request);
         } catch (\Throwable) {
-            return response()->json(['error' => 'Invalid token'], 401);
+            return response()->json(['error' => 'Invalid token'], Response::HTTP_UNAUTHORIZED);
         }
     }
 }

@@ -4,42 +4,40 @@ import 'package:file_picker/file_picker.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:frontend/main.dart';
 import 'package:frontend/features/authentication/services/auth_service.dart';
+import 'package:frontend/shared/common/messages.dart';
+import 'package:frontend/shared/config/device_paths.dart';
 
 class ImportWidget extends StatelessWidget {
   const ImportWidget({super.key});
 
   Future<void> _importBook(BuildContext context) async {
-    final result = await FilePicker.platform.pickFiles(
+    final pickedEpub = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['epub'],
     );
-    if (result == null || result.files.single.path == null) {
+    final epubPath = pickedEpub?.files.single.path;
+    if (epubPath == null) {
       return;
     }
 
     final authService = getIt<AuthService>();
+
     try {
-      final userBook = await authService.importEpub(result.files.single.path!);
-      final downloadDirectory = Directory('/storage/emulated/0/Download/epubs');
-      await downloadDirectory.create(recursive: true);
-      await File(
-        result.files.single.path!,
-      ).copy('${downloadDirectory.path}/${userBook.book.id}.epub');
+      final importedBook = await authService.importEpub(epubPath);
+
+      await Directory(DevicePaths.epubsDirectory).create(recursive: true);
+      await File(epubPath).copy(DevicePaths.epubFile(importedBook.id));
       await authService.updateReadingProgress(
-        bookId: userBook.book.id,
+        bookId: importedBook.id,
         downloaded: true,
       );
 
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Book imported')));
+        showMessage(context, 'Book imported');
       }
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(error.toString())));
+        showMessage(context, error.toString());
       }
     }
   }

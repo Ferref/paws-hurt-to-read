@@ -3,13 +3,8 @@ import 'package:frontend/features/catalog/models/book.dart';
 import 'package:frontend/features/catalog/views/book_details_view.dart';
 
 class RecommendationsWidget extends StatelessWidget {
-  const RecommendationsWidget({
-    super.key,
-    required this.context,
-    required this.recommendations,
-  });
+  const RecommendationsWidget({super.key, required this.recommendations});
 
-  final BuildContext context;
   final List<Book> recommendations;
 
   @override
