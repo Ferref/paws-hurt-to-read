@@ -19,7 +19,11 @@ return [
         'key' => env('BOOK_PROVIDER_KEY'),
         'books_endpoint' => env('BOOK_PROVIDER_BOOKS_ENDPOINT'),
     ],
-    
+    'analysis' => [
+        'url' => env('ANALYSIS_SERVICE_URL', 'http://127.0.0.1:5055/analyze'),
+        'timeout' => (int) env('ANALYSIS_SERVICE_TIMEOUT', 30),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

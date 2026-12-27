@@ -8,6 +8,8 @@ import 'package:frontend/main.dart';
 import 'package:frontend/features/authentication/views/registration_view.dart';
 import 'package:frontend/features/home/views/main_home_view.dart';
 import 'package:frontend/features/authentication/viewmodels/auth_view_model.dart';
+import 'package:frontend/features/authentication/services/auth_service.dart';
+import 'package:frontend/features/authentication/views/password_reset_dialog.dart';
 
 class LoginView extends StatefulWidget {
   const LoginView({super.key});
@@ -22,6 +24,8 @@ class LoginViewState extends State<LoginView> {
   String? errorMessage;
 
   final authVm = getIt<AuthViewModel>();
+  final PasswordResetDialog _passwordResetDialog = const PasswordResetDialog();
+  final AuthService _authService = getIt<AuthService>();
 
   @override
   void dispose() {
@@ -168,12 +172,18 @@ class LoginViewState extends State<LoginView> {
               ),
               const SizedBox(height: 26),
               Center(
-                child: Text(
-                  'Forgot Password?',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Theme.of(context).primaryColorLight,
+                child: InkWell(
+                  onTap: () => _passwordResetDialog.show(
+                    context: context,
+                    authService: _authService,
+                  ),
+                  child: Text(
+                    'Forgot Password?',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Theme.of(context).primaryColorLight,
+                    ),
                   ),
                 ),
               ),

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:developer' as developer;
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
@@ -10,194 +9,46 @@ import 'package:flutter_file_downloader/flutter_file_downloader.dart';
 import 'package:frontend/shared/config/api_routes.dart';
 import 'package:frontend/features/library/models/user_book.dart';
 import 'package:frontend/features/authentication/models/user.dart';
+import 'package:frontend/features/catalog/models/book.dart';
+import 'package:frontend/features/authentication/services/api_http_method.dart';
+import 'package:frontend/features/authentication/services/authenticated_api_client.dart';
 
 class AuthService {
   final String host = ApiRoutes.basePath;
   final String loginEndpoint = ApiRoutes.login;
   final String logoutEndpoint = ApiRoutes.logout;
-  final String refreshEndpoint = ApiRoutes.refresh;
   final String userBooksEndpoint = ApiRoutes.userBooks;
   final String registrationEmailEndpoint = ApiRoutes.registrationEmail;
   final String epubsEndpoint = ApiRoutes.epubs;
 
   final FlutterSecureStorage storage = const FlutterSecureStorage();
+  final AuthenticatedApiClient _apiClient = AuthenticatedApiClient(
+    host: ApiRoutes.basePath,
+    storage: const FlutterSecureStorage(),
+  );
 
   late User user;
 
   Future<http.Response> _authGet(String endpoint) async {
-    final uri = Uri.parse('$host/$endpoint');
-    developer.log(uri.toString());
-    developer.log(user.id.toString());
-    developer.log(user.accessToken.toString());
-
-    final response = await http.get(
-      uri,
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ${user.accessToken}',
-      },
-    );
-
-    if (response.statusCode != 401) {
-      return response;
-    }
-
-    await _refreshAccessToken();
-
-    final retryResponse = await http.get(
-      uri,
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ${user.accessToken}',
-      },
-    );
-
-    if (retryResponse.statusCode == 401) {
-      throw Exception('Session expired');
-    }
-
-    return retryResponse;
+    return _apiClient.send(ApiHttpMethod.get, endpoint);
   }
 
   Future<http.Response> _authDelete(String endpoint) async {
-    final uri = Uri.parse('$host/$endpoint');
-    developer.log(uri.toString());
-    developer.log(user.id.toString());
-    developer.log(user.accessToken.toString());
-
-    final response = await http.delete(
-      uri,
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ${user.accessToken}',
-      },
-    );
-
-    if (response.statusCode != 401) {
-      return response;
-    }
-
-    await _refreshAccessToken();
-
-    final retryResponse = await http.delete(
-      uri,
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ${user.accessToken}',
-      },
-    );
-
-    if (retryResponse.statusCode == 401) {
-      throw Exception('Session expired');
-    }
-
-    return retryResponse;
+    return _apiClient.send(ApiHttpMethod.delete, endpoint);
   }
 
   Future<http.Response> _authPost(
     String endpoint,
     Map<String, dynamic> body,
   ) async {
-    final uri = Uri.parse('$host/$endpoint');
-
-    developer.log(user.id.toString());
-    developer.log(user.accessToken.toString());
-
-    final response = await http.post(
-      uri,
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ${user.accessToken}',
-      },
-      body: jsonEncode(body),
-    );
-
-    if (response.statusCode != 401) {
-      return response;
-    }
-
-    await _refreshAccessToken();
-
-    final retryResponse = await http.post(
-      uri,
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ${user.accessToken}',
-      },
-      body: jsonEncode(body),
-    );
-
-    if (retryResponse.statusCode == 401) {
-      throw Exception('Session expired');
-    }
-
-    return retryResponse;
+    return _apiClient.send(ApiHttpMethod.post, endpoint, body: body);
   }
 
   Future<http.Response> _authPatch(
     String endpoint,
     Map<String, dynamic> body,
   ) async {
-    final uri = Uri.parse('$host/$endpoint');
-
-    final response = await http.patch(
-      uri,
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ${user.accessToken}',
-      },
-      body: jsonEncode(body),
-    );
-
-    if (response.statusCode != 401) {
-      return response;
-    }
-
-    await _refreshAccessToken();
-
-    final retryResponse = await http.patch(
-      uri,
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ${user.accessToken}',
-      },
-      body: jsonEncode(body),
-    );
-
-    if (retryResponse.statusCode == 401) {
-      throw Exception('Session expired');
-    }
-
-    return retryResponse;
-  }
-
-  Future<void> _refreshAccessToken() async {
-    final refreshToken = await storage.read(key: 'refresh_token');
-
-    if (refreshToken == null) {
-      throw Exception('Not authenticated');
-    }
-
-    final uri = Uri.parse('$host/$refreshEndpoint');
-
-    final response = await http.post(
-      uri,
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Refresh-Token': refreshToken,
-      },
-    );
-
-    if (response.statusCode != 200) {
-      await storage.delete(key: 'refresh_token');
-      throw Exception('Session expired');
-    }
-
-    final decoded = jsonDecode(response.body);
-
-    user.accessToken = decoded['access_token'];
-
-    await storage.write(key: 'refresh_token', value: decoded['refresh_token']);
+    return _apiClient.send(ApiHttpMethod.patch, endpoint, body: body);
   }
 
   Future<void> destroy() async {
@@ -239,6 +90,7 @@ class AuthService {
     await storage.write(key: 'refresh_token', value: decoded['refresh_token']);
 
     user = User.fromJson(decoded);
+    _apiClient.user = user;
     return user;
   }
 
@@ -266,8 +118,6 @@ class AuthService {
     final endpoint = userBooksEndpoint
         .replaceAll('{user}', user.id.toString())
         .replaceAll('/{book}', '');
-
-    developer.log(endpoint.toString());
 
     final response = await _authGet(endpoint);
 
@@ -332,6 +182,118 @@ class AuthService {
     return newEmail;
   }
 
+  Future<void> changePassword({
+    required String oldPassword,
+    required String newPassword,
+    required String newPasswordConfirmation,
+  }) async {
+    final endpoint = ApiRoutes.registrationPassword.replaceAll(
+      '{user}',
+      user.id,
+    );
+
+    final response = await _authPatch(endpoint, {
+      'old_password': oldPassword,
+      'new_password': newPassword,
+      'new_password_confirmation': newPasswordConfirmation,
+    });
+
+    if (response.statusCode != 200) {
+      throw Exception(response.body);
+    }
+
+    await storage.delete(key: 'refresh_token');
+  }
+
+  Future<void> resetPassword({
+    required String name,
+    required String email,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$host/${ApiRoutes.passwordReset}'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'name': name,
+        'email': email,
+        'password': password,
+        'password_confirmation': passwordConfirmation,
+      }),
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception(response.body);
+    }
+  }
+
+  Future<UserBook> importEpub(String filePath) async {
+    final endpoint = ApiRoutes.uploadedBooks.replaceAll('{user}', user.id);
+    final uri = Uri.parse('$host/$endpoint');
+    final request = http.MultipartRequest('POST', uri)
+      ..headers['Authorization'] = 'Bearer ${user.accessToken}'
+      ..files.add(await http.MultipartFile.fromPath('epub', filePath));
+
+    final streamedResponse = await request.send();
+    final response = await http.Response.fromStream(streamedResponse);
+
+    if (response.statusCode != 201) {
+      throw Exception(response.body);
+    }
+
+    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    final bookId = decoded['book_id'];
+    final uploadedBook = await _loadUploadedBook(bookId);
+    return uploadedBook;
+  }
+
+  Future<UserBook> _loadUploadedBook(dynamic bookId) async {
+    final book = await fetchUploadedBook(bookId);
+    return UserBook(book: book, cfi: '', downloaded: true, readCount: 0);
+  }
+
+  Future<Book> fetchUploadedBook(dynamic bookId) async {
+    final endpoint = ApiRoutes.bookDetails.replaceAll(
+      '{id}',
+      bookId.toString(),
+    );
+    final response = await _authGet(endpoint);
+    if (response.statusCode != 200) {
+      throw Exception('Failed to load uploaded book');
+    }
+
+    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    return Book.fromJson(decoded);
+  }
+
+  Future<Map<String, dynamic>> getReadingAnalysis() async {
+    final endpoint = ApiRoutes.readingAnalysis.replaceAll('{user}', user.id);
+    final response = await _authGet(endpoint);
+
+    if (response.statusCode != 200) {
+      throw Exception('Failed to load reading analysis');
+    }
+
+    return jsonDecode(response.body) as Map<String, dynamic>;
+  }
+
+  Future<void> updateReadingProgress({
+    required int bookId,
+    String? cfi,
+    bool? downloaded,
+    int? readCount,
+  }) async {
+    final endpoint = ApiRoutes.readingProgress
+        .replaceAll('{user}', user.id)
+        .replaceAll('{book}', bookId.toString());
+    final body = <String, dynamic>{};
+    if (cfi != null) body['cfi'] = cfi;
+    if (downloaded != null) body['downloaded'] = downloaded;
+    if (readCount != null) body['read_count'] = readCount;
+
+    await _authPatch(endpoint, body);
+  }
+
   Future<void> downloadEpub({required int bookId}) async {
     final completer = Completer<void>();
 
@@ -364,6 +326,7 @@ class AuthService {
           final newName = '/storage/emulated/0/Download/epubs/$bookId.epub';
 
           await File(path).rename(newName);
+          await updateReadingProgress(bookId: bookId, downloaded: true);
           completer.complete();
         } catch (e) {
           completer.completeError(e);

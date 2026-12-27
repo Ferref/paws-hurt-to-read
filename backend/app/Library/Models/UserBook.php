@@ -16,6 +16,8 @@ class UserBook extends Model
         'user_id',
         'book_id',
         'cfi',
+        'downloaded',
+        'read_count',
     ];
 
     public function user()

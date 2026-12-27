@@ -75,6 +75,16 @@ class _ChoiceWidgetState extends State<ChoiceWidget> {
                               return;
                             }
 
+                            await widget._authService.updateReadingProgress(
+                              bookId: widget.bookId,
+                              downloaded: true,
+                              readCount: 1,
+                            );
+
+                            if (!context.mounted) {
+                              return;
+                            }
+
                             widget._userBookHandler.openBook(
                               context,
                               widget.bookId,

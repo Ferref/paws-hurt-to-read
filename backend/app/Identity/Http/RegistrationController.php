@@ -10,9 +10,35 @@ use App\Identity\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 
 class RegistrationController extends Controller
 {
+    public function resetPassword(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string'],
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string', 'min:8', 'max:20'],
+            'password_confirmation' => ['required', 'same:password'],
+        ]);
+
+        $user = User::where('name', $validated['name'])
+            ->where('email', $validated['email'])
+            ->first();
+
+        if (! $user) {
+            throw ValidationException::withMessages([
+                'email' => ['The name and email do not match an account.'],
+            ]);
+        }
+
+        $user->password = Hash::make($validated['password']);
+        $user->save();
+
+        return response()->json(['message' => 'Password reset successfully']);
+    }
+
     public function store(Request $request): JsonResponse
     {
         try {
